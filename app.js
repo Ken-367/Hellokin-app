@@ -1563,7 +1563,7 @@ let profileFilter = "posts";
 
 function renderMemberProfilePosts(uid) {
 window.hkActiveProfileUid = uid;
-if (profileFilter === "stories") { window.hkStories?.renderProfileStories(uid); return; }
+if (profileFilter === "stories") { document.querySelectorAll("[data-profile-filter]").forEach(b => b.classList.toggle("selected", b.dataset.profileFilter === "stories")); window.hkStories?.renderProfileStories(uid); return; }
 
   if (profileFilter === "stories") {
     window.hkStories?.renderProfileStories(uid);
