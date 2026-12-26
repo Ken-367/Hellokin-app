@@ -39,3 +39,18 @@ new MutationObserver(() => {
   });
   form.before(row);
 }).observe(document.body, { childList: true, subtree: true });
+
+// hk-avatar: picture beside the name
+document.addEventListener("hk-show", e => {
+  const { story } = e.detail;
+  setTimeout(async () => {
+    const img = document.createElement("img");
+    img.src = story.photoURL || "assets/default-avatar.svg";
+    img.style.cssText = "width:40px;height:40px;border-radius:50%;object-fit:cover;margin-right:10px;vertical-align:middle";
+    document.getElementById("hkStoryOwner").prepend(img);
+    try {
+      const snap = await getDoc(doc(getFirestore(getApp()), "users", story.uid));
+      if (snap.data()?.photoURL) img.src = snap.data().photoURL;
+    } catch (error) { console.warn("No profile picture:", error); }
+  });
+});
