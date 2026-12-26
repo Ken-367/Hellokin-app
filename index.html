@@ -78,13 +78,13 @@
         <div class="stories-row">
           <button class="story add-story" data-screen="create-story">
             <span class="story-circle">＋</span>
-            <small>Your story</small>
+            <small>Add story</small>
           </button>
+          <div id="hkCommunityStories" style="display:contents"></div>
           <div class="story">
             <span class="story-circle"><img src="assets/hellokin-auth-forest.webp" alt=""></span>
             <small>Discover</small>
           </div>
-          <div id="hkCommunityStories" class="hk-community-stories"></div>
         </div>
 
         <div class="section-heading">
@@ -699,5 +699,9 @@
   <div id="storyViewer" class="story-viewer" hidden></div>
 
   <script type="module" src="app.js"></script>
+  <script type="module" src="features/story-chat.js"></script>
+  <script type="module" src="features/story-player.js"></script>
+  <script type="module" src="features/story-skin.js"></script>
+  <script type="module" src="features/create-post.js"></script>
 </body>
 </html>

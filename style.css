@@ -2856,3 +2856,13 @@ button {cursor:pointer}
   opacity: .94;
   border-radius: 22px;
 }
+
+/* bigger story circle */
+.hk-story-chip{flex:0 0 78px!important;width:78px!important}
+.hk-story-chip img{width:72px!important;height:72px!important;border-radius:50%!important;object-fit:cover}
+
+/* line up all story circles */
+.stories-row{align-items:flex-start!important}
+.stories-row .story,.stories-row .hk-story-chip{flex:0 0 70px!important;width:70px!important;margin:0!important;padding:0!important}
+.stories-row .story-circle,.stories-row .hk-story-chip img{width:64px!important;height:64px!important;box-sizing:border-box!important;margin:0 auto 6px!important}
+.stories-row small,.stories-row .hk-story-chip span{display:block;font-size:11px;line-height:14px;margin:0}
