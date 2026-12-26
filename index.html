@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#29231B">
+  <meta name="description" content="Connect, share and discover on Hellokin.">
+  <title>Hellokin</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="256x256" href="hellokin-icons/icons/hellokin-favicon-256.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="hellokin-icons/icons/hellokin-favicon-32.png">
+  <link rel="apple-touch-icon" href="hellokin-icons/icons/hellokin-icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="loadingScreen" class="loading-screen">
+    <img src="hellokin-icons/icons/hellokin-app-icon-512.png" alt="Hellokin">
+    <h1><span class="loading-hello">Hello</span><span class="loading-kin">kin</span></h1>
+    <p>Connect. Share. Belong.</p>
+    <div class="loader"></div>
+  </div>
+
+  <main id="authScreen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <img class="auth-logo" src="hellokin-icons/icons/hellokin-app-icon-512.png" alt="Hellokin">
+      <p class="eyebrow">YOUR SOCIAL COMMUNITY</p>
+      <h1 id="authHeading">Welcome to Hellokin</h1>
+      <p id="authDescription">Connect with people, share moments and discover something new.</p>
+
+      <form id="authForm">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Your password" minlength="6" required>
+
+        <button class="primary-btn" id="authSubmit" type="submit">Sign in</button>
+      </form>
+
+      <button class="google-btn" id="googleSignIn" type="button">
+        Continue with Google
+      </button>
+
+      <p id="authMessage" class="message" aria-live="polite"></p>
+
+      <p class="auth-switch">
+        <span id="switchText">New to Hellokin?</span>
+        <button id="switchAuth" type="button">Create account</button>
+      </p>
+    </div>
+  </main>
+
+  <div id="appScreen" hidden>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Hellokin home"><span class="brand-hello">Hello</span><span class="brand-kin">kin</span></a>
+      <div class="top-actions">
+        <button class="icon-btn" aria-label="Search" data-screen="search">⌕</button>
+        <button class="icon-btn create-btn" aria-label="Create" data-screen="create">＋</button>
+        <button class="avatar-btn" id="profileShortcut" aria-label="Profile">H</button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <section class="page active" id="homePage">
+        <div class="welcome-heading">
+          <div>
+
+            <h1>Home</h1>
+          </div>
+          <span class="online-dot">● Online</span>
+        </div>
+
+        <div class="section-heading">
+          <h2>Stories</h2>
+          <button data-screen="stories">See all</button>
+        </div>
+        <div class="stories-row">
+          <button class="story add-story" data-screen="create-story">
+            <span class="story-circle">＋</span>
+            <small>Add story</small>
+          </button>
+          <div id="hkCommunityStories" style="display:contents"></div>
+          <div class="story">
+            <span class="story-circle"><img src="assets/hellokin-auth-forest.webp" alt=""></span>
+            <small>Discover</small>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Your Feed</h2>
+          <button data-screen="search">Explore</button>
+        </div>
+        <p id="feedStatus" class="feed-status" role="status">Loading posts...</p>
+        <div id="feedPosts" class="feed-posts"></div>
+        <div class="empty-state" id="feedEmptyState" hidden>
+          <div class="empty-icon">✦</div>
+          <h3>Your feed starts here</h3>
+          <p>Connect with people and share your first moment with the community.</p>
+          <button class="primary-btn" data-screen="create">Create a post</button>
+        </div>
+
+</section>
+
+      <section class="page" id="reelsPage">
+        
+<button type="button" class="hk-back-button" data-back
+  aria-label="Go back" title="Back">
+  <svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+    width="28" height="28" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+  </svg>
+</button>
+        <h1>Reels</h1>
+        <p class="muted">Discover videos from the Hellokin community.</p>
+        <div class="empty-state">
+          <div class="empty-icon">▷</div>
+          <h3>No Reels to show yet</h3>
+          <p>Published Reels will appear here.</p>
+          <button class="primary-btn" data-screen="create-reel">Create a Reel</button>
+        </div>
+      </section>
+
+      <section class="page" id="peoplePage">
+        
+<button type="button" class="hk-back-button" data-back
+  aria-label="Go back" title="Back">
+  <svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+    width="28" height="28" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+  </svg>
+</button>
+        <div class="people-heading">
+          <div>
+            <h1>People</h1>
+            <p>Discover and connect with Hellokin members.</p>
+          </div>
+        </div>
+
+        <button type="button" class="people-requests-card" id="peopleRequestsButton">
+          <div class="people-request-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span class="people-request-clock">◷</span>
+          </div>
+          <div class="people-request-copy">
+            <h2>Friend Requests</h2>
+            <p id="peopleRequestSummary">Manage your incoming requests</p>
+          </div>
+          <svg class="people-chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 18 6-6-6-6"/>
+          </svg>
+        </button>
+
+        <div class="people-tabs" aria-label="Member categories">
+          <button type="button" class="active" data-people-filter="all">All Members</button>
+          <button type="button" data-people-filter="friends">Friends</button>
+          <button type="button" data-people-filter="suggested">Suggested</button>
+        </div>
+
+        <div id="peopleMembers" class="people-members" aria-live="polite">
+          <div class="people-loading">
+            <span class="people-loading-dot"></span>
+            <p>Preparing your community...</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="chatPage">
+        
+
+        <div id="hkChatListView">
+          <button type="button" class="hk-back-button" data-back
+  aria-label="Go back" title="Back">
+  <svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+    width="28" height="28" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+  </svg>
+</button>
+          <div class="hk-chat-heading">
+            <div>
+              <h1>Messages</h1>
+              <p class="muted">Your private conversations.</p>
+            </div>
+          </div>
+          <p id="hkChatStatus" class="hk-chat-status" role="status" aria-live="polite"></p>
+          <section class="hk-chat-section">
+            <h2>Conversations</h2>
+            <div id="hkChatConversations">
+              <p class="muted">Loading conversations...</p>
+            </div>
+          </section>
+          <section class="hk-chat-section">
+            <h2>Start a conversation</h2>
+            <p class="muted">Choose someone you're already friends with.</p>
+            <div id="hkChatFriends">
+              <p class="muted">Loading friends...</p>
+            </div>
+          </section>
+        </div>
+        <section id="hkChatConversationView" class="hk-chat-conversation" hidden>
+          <header class="hk-chat-conversation-header">
+            <button type="button" id="hkChatBack" class="hk-back-button" aria-label="Back to conversations" title="Back to conversations"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/></svg></button>
+            <span class="hk-chat-avatar" id="hkChatActiveAvatar">H</span>
+            <div>
+              <strong id="hkChatActiveName">Conversation</strong>
+              <small>Private conversation</small>
+            </div>
+          </header>
+          <div id="hkChatMessages" class="hk-chat-messages" role="log" aria-live="polite">
+            <p class="muted">Loading messages...</p>
+          </div>
+          <form id="hkChatMessageForm" class="hk-chat-compose">
+            <textarea id="hkChatMessageInput" maxlength="1000" rows="1"
+              placeholder="Write a message..." aria-label="Write a message" required></textarea>
+            <button type="submit" id="hkChatSendButton" aria-label="Send message">Send</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="page" id="profilePage" data-member-uid="">
+        <div class="profile-topbar">
+          <button type="button" class="profile-back-button hk-back-button" id="profileBackButton" aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+          <h2>Profile</h2>
+        </div>
+        <div class="profile-cover">
+          <div class="profile-avatar" id="profileAvatar">H</div>
+        </div>
+        <div class="profile-info">
+          <h1 id="profileName">Hellokin Member</h1>
+          <p id="profileUsername" class="muted">@member</p>
+          <p id="profileBio" class="muted">Welcome to Hellokin.</p>
+          <div id="profileActions"></div>
+        </div>
+        <div class="profile-tabs" id="profileTabs">
+          <button type="button" class="selected" data-profile-filter="posts">Posts</button>
+          <button type="button" data-profile-filter="reels">Reels</button>
+          <button type="button" data-profile-filter="photos">Photos</button>
+          <button type="button" data-profile-filter="saved">Saved</button>
+          <button type="button" data-profile-filter="stories">Stories</button>
+        </div>
+        <div id="profilePosts">
+          <div class="empty-state">
+            <h3>Loading profile...</h3>
+            <p>Please wait while we load this member's content.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="settingsPage">
+        
+<button type="button" class="hk-back-button" data-back
+  aria-label="Go back" title="Back">
+  <svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+    width="28" height="28" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+  </svg>
+</button>
+        <h1>Settings</h1>
+        <p class="muted">Manage your Hellokin experience.</p>
+        <div class="settings-list">
+          <button data-screen="account-settings">♙ <span>Account</span><b>›</b></button>
+          <button data-screen="security">♢ <span>Security and login</span><b>›</b></button>
+          <button data-screen="privacy">◈ <span>Privacy</span><b>›</b></button>
+          <button data-screen="notifications">♧ <span>Notifications</span><b>›</b></button>
+          <button data-screen="appearance">◐ <span>Appearance</span><b>›</b></button>
+          <button data-screen="chat-settings">✉ <span>Chat preferences</span><b>›</b></button>
+          <button data-screen="friends-settings">♧ <span>Friends</span><b>›</b></button>
+          <button data-screen="activity">▤ <span>Your activity</span><b>›</b></button>
+          <button data-screen="help">? <span>Help and support</span><b>›</b></button>
+          <button data-screen="about">ⓘ <span>About Hellokin</span><b>›</b></button>
+        </div>
+        <button class="signout-btn" id="signOutButton">Sign out</button>
+      </section>
+
+      <section class="page subpage" id="createPage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Create</h1>
+        <p class="muted">Choose what you want to share with the community.</p>
+        <button class="settings-row create-option" data-screen="create-post"><span>＋</span> Create post <b>›</b></button>
+        <button class="settings-row create-option" data-screen="create-story"><span>◉</span> Create story <b>›</b></button>
+        <button class="settings-row create-option" data-screen="create-reel"><span>▷</span> Create Reel <b>›</b></button>
+        <button class="settings-row create-option" data-screen="go-live"><span>◉</span> Go Live <b>›</b></button>
+      </section>
+
+      <section class="page subpage" id="createPostPage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Create post</h1>
+        <textarea id="postText" placeholder="What's happening?"></textarea>
+        <input type="file" id="postMedia" accept="image/*,video/*">
+        <p class="muted">Publishing will be connected in the content feature stage.</p>
+      </section>
+
+      <section class="page subpage" id="createReelPage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Create Reel</h1>
+        <input type="file" accept="video/*" id="reelMedia">
+        <textarea placeholder="Write a caption..."></textarea>
+        <p class="muted">Video publishing will be connected in the Reels feature stage.</p>
+      </section>
+
+      <section class="page subpage" id="createStoryPage">
+        <div class="story-create-header">
+          <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+          <h1>Create Story</h1>
+        </div>
+
+        <div id="storyChooseMedia" class="story-gallery-entry">
+          <div class="story-gallery-icon">＋</div>
+          <h2>Add a photo or video</h2>
+          <p class="muted">Choose media from your phone gallery to start creating.</p>
+          <button class="primary-btn" type="button">Open Gallery</button>
+        </div>
+
+        <input
+          id="storyGalleryPicker"
+          type="file"
+          accept="image/*,video/*"
+          hidden
+        >
+
+        <div id="storyEditor" class="story-editor" hidden>
+          <div class="story-editor-top">
+            <button id="storyCancelEditor" type="button">Cancel</button>
+            <span>Story editor</span>
+            <button id="storyClearOverlays" type="button">Clear edits</button>
+          </div>
+
+          <div id="storyEditorStage" class="story-editor-stage"></div>
+
+          <div class="story-editor-tools">
+            <label for="storyTextInput">Add text</label>
+            <div class="story-text-entry">
+              <input id="storyTextInput" type="text" maxlength="150"
+                placeholder="Write something...">
+              <button id="storyAddText" type="button">Add</button>
+            </div>
+
+            <p class="story-tool-label">Emojis</p>
+            <div class="story-tool-row">
+              <button type="button" data-story-emoji="❤️">❤️</button>
+              <button type="button" data-story-emoji="😂">😂</button>
+              <button type="button" data-story-emoji="🔥">🔥</button>
+              <button type="button" data-story-emoji="✨">✨</button>
+              <button type="button" data-story-emoji="🥰">🥰</button>
+              <button type="button" data-story-emoji="🙌">🙌</button>
+            </div>
+
+            <p class="story-tool-label">Stickers</p>
+            <div class="story-tool-row">
+              <button type="button" data-story-sticker="★">★</button>
+              <button type="button" data-story-sticker="LOVE">LOVE</button>
+              <button type="button" data-story-sticker="GOOD VIBES">GOOD VIBES</button>
+              <button type="button" data-story-sticker="♥">♥</button>
+            </div>
+
+            <label for="storyAudience">Who can see this Story?</label>
+            <select id="storyAudience">
+              <option value="public">Public</option>
+              <option value="friends">Friends</option>
+              <option value="onlyMe">Only me</option>
+            </select>
+
+            <button id="storyPublish" class="primary-btn" type="button">
+              Continue to publish
+            </button>
+            <p id="storyEditorMessage" class="message" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page subpage" id="appearancePage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Appearance</h1>
+        <p class="muted">Choose how Hellokin looks on your device.</p>
+        <div class="settings-list">
+          <label class="settings-row">Light <input type="radio" name="theme" value="light"></label>
+          <label class="settings-row">Dark <input type="radio" name="theme" value="dark"></label>
+          <label class="settings-row">Phone default <input type="radio" name="theme" value="system" checked></label>
+        </div>
+
+        <button class="primary-btn" id="saveTheme">Save appearance</button>
+        <p id="themeMessage" class="message" aria-live="polite"></p>
+      </section>
+
+      <section class="page subpage" id="activityPage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Your activity</h1>
+        <button class="settings-row" data-screen="manage-posts">Your posts and Reels <b>›</b></button>
+        <button class="settings-row" data-screen="manage-likes">Your likes <b>›</b></button>
+      </section>
+
+      <section class="page subpage" id="searchPage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Search</h1>
+        <input type="search" placeholder="Search Hellokin">
+      </section>
+
+      <section class="page subpage" id="accountSettingsPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Account</h1><p class="muted">Account details will be connected in the account feature stage.</p></section>
+      <section class="page subpage" id="securityPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Security and login</h1><p class="muted">Security controls will be connected in the security feature stage.</p></section>
+      <section class="page subpage" id="privacyPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Privacy</h1><p class="muted">Privacy controls will be connected in the privacy feature stage.</p></section>
+      <section class="page subpage" id="notificationsPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <div class="notification-heading">
+          <div>
+            <h1>Notifications</h1>
+            <p class="muted">Updates about your activity on Hellokin.</p>
+          </div>
+          <span id="hkNotificationUnread" class="notification-unread" hidden>0 unread</span>
+        </div>
+        <button type="button" class="outline-btn" id="hkEnablePush">Enable push notifications</button>
+        <p id="hkPushStatus" class="muted" role="status">Push notifications are optional.</p>
+        <p id="hkNotificationStatus" class="muted" role="status">Loading notifications...</p>
+        <div id="hkNotificationList" class="notification-list"></div>
+      </section>
+      <section class="page subpage" id="chatSettingsPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Chat preferences</h1><p class="muted">Chat preferences will be connected in the chat feature stage.</p></section>
+      <section class="page subpage" id="friendsSettingsPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Friends</h1><p class="muted">Friend preferences will be connected in the friends feature stage.</p></section>
+      <section class="page subpage" id="managePostsPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Your posts and Reels</h1><p class="muted">Content management will be connected in its feature stage.</p></section>
+      <section class="page subpage" id="manageLikesPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Your likes</h1><p class="muted">Like management will be connected in its feature stage.</p></section>
+      <section class="page subpage" id="helpPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>Help and support</h1></section>
+      <section class="page subpage" id="aboutPage">
+
+        <button type="button" class="hk-back-button" data-settings-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button><h1>About Hellokin</h1><p>Connect. Share. Belong.</p></section>
+      <section class="page subpage" id="editProfilePage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Edit profile</h1>
+        <p class="muted">Update the details shown on your Hellokin profile.</p>
+        <form id="editProfileForm" class="settings-list">
+          <label class="settings-row" for="editUsername">
+            <span>Username</span>
+            <input id="editUsername" type="text"
+              minlength="3" maxlength="20"
+              pattern="[a-z0-9_]{3,20}"
+              autocapitalize="none" autocomplete="off"
+              spellcheck="false" required
+              placeholder="Choose a username">
+          </label>
+          <p class="muted">3–20 characters. Use lowercase letters, numbers or underscores.</p>
+          <label class="settings-row" for="editDisplayName">
+            <span>Display name</span>
+            <input id="editDisplayName" type="text" maxlength="60" required placeholder="Your name">
+          </label>
+          <label class="settings-row" for="editBio">
+            <span>Bio</span>
+            <textarea id="editBio" maxlength="160" rows="3" placeholder="Tell people about yourself"></textarea>
+          </label>
+          <p id="editProfileMessage" class="message" aria-live="polite"></p>
+          <button class="primary-btn" id="saveProfileButton" type="submit">Save changes</button>
+          <button class="settings-row" type="button" data-screen="profile">Cancel</button>
+        </form>
+      </section>
+      <section class="page subpage" id="storiesPage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <div class="story-create-header">
+          
+          <h1>Stories</h1>
+        </div>
+        <div id="storiesList" class="stories-list">
+          <div class="empty-state">
+            <h3>Loading Stories...</h3>
+            <p>Please wait while we load active Stories.</p>
+          </div>
+        </div>
+      </section>
+      <section class="page subpage" id="goLivePage">
+        <button type="button" class="hk-back-button" data-back aria-label="Go back" title="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg"
+  width="28" height="28" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true">
+  <path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/>
+</svg></button>
+        <h1>Go Live</h1>
+        <div class="empty-state">
+          <div class="empty-icon">◉</div>
+          <h3>Live streaming is coming</h3>
+          <p>We are preparing the live video and audience controls. No live session can be started yet.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item selected" data-screen="home"><span>⌂</span><small>Home</small></button>
+      <button class="nav-item" data-screen="reels"><span>▷</span><small>Reels</small></button>
+      <button class="nav-item" data-screen="people"><span>♧</span><small>People</small></button>
+      <button class="nav-item" data-screen="chat"><span>✉</span><small>Chat</small></button>
+      <button class="nav-item" data-screen="settings"><span>⚙</span><small>Settings</small></button>
+    </nav>
+  </div>
+
+  <div id="commentDialog" class="dialog-backdrop" hidden>
+    <section class="dialog comment-dialog" role="dialog" aria-modal="true" aria-labelledby="commentHeading">
+      <header class="comment-dialog-heading">
+        <div>
+          <h2 id="commentHeading">Comments</h2>
+          <p class="comment-subtitle">Join the conversation</p>
+        </div>
+        <button type="button" class="icon-btn" id="commentClose" aria-label="Close comments">×</button>
+      </header>
+
+      <div id="commentList" class="comment-list" aria-live="polite"></div>
+
+      <form id="commentForm" class="comment-form">
+        <div id="replyingTo" class="replying-to" hidden>
+          <span id="replyingToText">Replying to comment</span>
+          <button type="button" id="cancelReply" aria-label="Cancel reply">×</button>
+        </div>
+        <div class="comment-composer">
+          <div class="comment-composer-avatar" id="commentComposerAvatar">H</div>
+          <textarea id="commentInput" maxlength="1000"
+            placeholder="Write a comment..." rows="1" required></textarea>
+          <button class="comment-submit" id="commentSubmit" type="submit" aria-label="Post comment">
+            <span>Post</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="commentActionMenu" class="comment-action-backdrop" hidden>
+    <section class="comment-action-panel" role="dialog"
+      aria-modal="true" aria-label="Comment actions">
+      <div class="comment-action-handle"></div>
+      <p id="commentActionHeading">Comment actions</p>
+      <div id="commentActionButtons"></div>
+      <button type="button" class="comment-action-cancel"
+        data-comment-action="cancel">Cancel</button>
+    </section>
+  </div>
+
+  <div id="postActionMenu" class="comment-action-backdrop" hidden>
+    <section class="comment-action-panel" role="dialog"
+      aria-modal="true" aria-label="Post actions">
+      <div class="comment-action-handle"></div>
+      <p id="postActionHeading">Post actions</p>
+      <div id="postActionButtons"></div>
+      <button type="button" class="comment-action-cancel"
+        id="postActionCancel">Cancel</button>
+    </section>
+  </div>
+
+  <div id="postEditorDialog" class="dialog-backdrop" hidden>
+    <section class="dialog post-editor-dialog" role="dialog"
+      aria-modal="true" aria-labelledby="postEditorHeading">
+      <h2 id="postEditorHeading">Edit post</h2>
+      <p>Make changes to your post.</p>
+      <form id="postEditorForm">
+        <textarea id="postEditorInput" maxlength="5000"
+          rows="6" required aria-label="Post text"></textarea>
+        <p id="postEditorStatus" class="post-editor-status"
+          role="status" aria-live="polite"></p>
+        <div class="post-editor-actions">
+          <button type="button" class="outline-btn"
+            id="postEditorCancel">Cancel</button>
+          <button type="submit" class="primary-btn"
+            id="postEditorSave">Save changes</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="signOutDialog" class="dialog-backdrop" hidden>
+    <div class="dialog">
+      <h2>Sign out?</h2>
+      <p>Are you sure you want to sign out of Hellokin?</p>
+      <button class="primary-btn" id="confirmSignOut">Sign out</button>
+      <button class="outline-btn" id="cancelSignOut">Cancel</button>
+    </div>
+  </div>
+
+  <div id="storyViewer" class="story-viewer" hidden></div>
+
+  <script type="module" src="app.js"></script>
+  <script type="module" src="features/story-chat.js"></script>
+  <script type="module" src="features/story-player.js"></script>
+  <script type="module" src="features/story-skin.js"></script>
+  <script type="module" src="features/create-post.js"></script>
+</body>
+</html>
