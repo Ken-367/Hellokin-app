@@ -414,7 +414,7 @@ export function initStoryExperience({
 
             reactionSummary.textContent = ownLabel
               ? "Your reaction: " + ownLabel
-              : "You haven't reacted yet.";
+              : "";
           }
 
           reactionButtons.querySelectorAll("button").forEach(button => {
