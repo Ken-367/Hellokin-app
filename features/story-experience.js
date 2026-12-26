@@ -42,6 +42,16 @@ export function initStoryExperience({
     }
   }
 
+  function stopStoryMedia(element) {
+    if (!element) return;
+
+    element.querySelectorAll("#hkStoryMedia video, #hkStoryMedia audio")
+      .forEach(media => {
+        media.pause();
+        try { media.currentTime = 0; } catch {}
+      });
+  }
+
   const active = () => stories
     .filter(story =>
       Number(story.expiresAt) > Date.now() &&
@@ -119,8 +129,7 @@ export function initStoryExperience({
         if (stopStoryReplies) stopStoryReplies();
         stopStoryReplies = null;
 
-        const video = element.querySelector("#hkStoryMedia video");
-        if (video) video.pause();
+        stopStoryMedia(element);
 
         element.querySelector("#hkStoryMedia")?.replaceChildren();
         element.hidden = true;
@@ -143,8 +152,7 @@ export function initStoryExperience({
       stopStoryReactions = null;
       if (stopStoryReplies) stopStoryReplies();
       stopStoryReplies = null;
-      const video = element.querySelector("#hkStoryMedia video");
-      if (video) video.pause();
+      stopStoryMedia(element);
       element.querySelector("#hkStoryMedia")?.replaceChildren();
       displayedStory = null;
       element.hidden = true;
@@ -189,8 +197,7 @@ export function initStoryExperience({
         stopStoryReactions = null;
         if (stopStoryReplies) stopStoryReplies();
         stopStoryReplies = null;
-        const video = element.querySelector("#hkStoryMedia video");
-        if (video) video.pause();
+        stopStoryMedia(element);
         element.querySelector("#hkStoryMedia")?.replaceChildren();
         displayedStory = null;
         element.hidden = true;
@@ -260,6 +267,7 @@ export function initStoryExperience({
     viewerToggle.setAttribute("aria-expanded", "false");
 
     const mediaBox = element.querySelector("#hkStoryMedia");
+    stopStoryMedia(element);
     mediaBox.replaceChildren();
 
     const item = document.createElement(
@@ -306,6 +314,34 @@ export function initStoryExperience({
     });
 
     mediaBox.append(item, overlayLayer);
+
+    // Image-story background music
+    const musicURL = story.mediaType !== "video"
+      ? safeURL(story.musicURL)
+      : "";
+
+    if (musicURL) {
+      const audio = document.createElement("audio");
+      audio.id = "hkStoryMusicPlayer";
+      audio.className = "hk-story-music-player";
+      audio.src = musicURL;
+      audio.controls = true;
+      audio.autoplay = true;
+      audio.preload = "auto";
+      audio.playsInline = true;
+      audio.setAttribute("aria-label", story.musicName
+        ? "Story music: " + String(story.musicName).slice(0, 100)
+        : "Story music");
+
+      mediaBox.append(audio);
+
+      const playback = audio.play();
+      if (playback && typeof playback.catch === "function") {
+        playback.catch(error => {
+          console.info("Story music needs a tap to play:", error);
+        });
+      }
+    }
 
     if (stopStoryViews) stopStoryViews();
     stopStoryViews = null;
@@ -971,8 +1007,7 @@ export function initStoryExperience({
 
     const openViewer = document.getElementById("storyViewer");
     if (openViewer) {
-      const video = openViewer.querySelector("#hkStoryMedia video");
-      if (video) video.pause();
+      stopStoryMedia(openViewer);
       openViewer.querySelector("#hkStoryMedia")?.replaceChildren();
       openViewer.hidden = true;
     }

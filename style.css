@@ -2843,3 +2843,16 @@ button {cursor:pointer}
 .hk-story-actions button[hidden] {
   display: none !important;
 }
+
+/* HELL0KIN STORY MUSIC PLAYER */
+.hk-story-panel #hkStoryMedia audio.hk-story-music-player {
+  position: absolute;
+  z-index: 18;
+  left: 12px;
+  bottom: 82px;
+  width: calc(100% - 24px);
+  max-width: 440px;
+  height: 38px;
+  opacity: .94;
+  border-radius: 22px;
+}
