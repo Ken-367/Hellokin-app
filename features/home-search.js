@@ -35,6 +35,7 @@ const explore = [
   ["💼 Jobs", [["Jobberman", "https://www.jobberman.com"], ["MyJobMag", "https://www.myjobmag.com"], ["LinkedIn Jobs", "https://www.linkedin.com/jobs"]]],
   ["🎮 Gaming Hub", [["Poki games", "https://poki.com"], ["CrazyGames", "https://www.crazygames.com"]]],
   ["📚 Learning", [["JAMB", "https://www.jamb.gov.ng"], ["Khan Academy", "https://www.khanacademy.org"]]],
+  ["⚽ Sports", [["BBC Sport", "https://www.bbc.com/sport"], ["Goal", "https://www.goal.com"]]],
   ["📰 News", [["BBC News", "https://www.bbc.com/news"]]]
 ];
 const pages = [["Chat", "chat"], ["Reels", "reels"], ["People and friends", "people"], ["Stories", "stories"], ["Create post", "create-post"], ["Create story", "create-story"], ["Notifications", "notifications"], ["Settings", "settings"], ["Privacy", "privacy"], ["Security", "security"], ["Help", "help"]];
