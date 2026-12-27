@@ -2866,3 +2866,8 @@ button {cursor:pointer}
 .stories-row .story,.stories-row .hk-story-chip{flex:0 0 70px!important;width:70px!important;margin:0!important;padding:0!important}
 .stories-row .story-circle,.stories-row .hk-story-chip img{width:64px!important;height:64px!important;box-sizing:border-box!important;margin:0 auto 6px!important}
 .stories-row small,.stories-row .hk-story-chip span{display:block;font-size:11px;line-height:14px;margin:0}
+
+/* Full-screen chat */
+#hkChatConversationView{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:1000}
+#hkChatMessages{flex:1;min-height:0}
+#hkChatMessageForm{flex-shrink:0}
