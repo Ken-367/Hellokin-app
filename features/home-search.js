@@ -92,3 +92,38 @@ input.addEventListener("input", async () => {
     results.textContent = "Search failed: " + error.message;
   }
 });
+// top-search: one search line under the header
+const bar = document.createElement("div");
+bar.style.cssText = "display:none;position:fixed;left:0;right:0;z-index:110;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 12px;max-height:60vh;overflow-y:auto";
+const line = document.createElement("input");
+line.type = "search";
+line.placeholder = "Search Hellokin";
+line.style.cssText = "width:100%;box-sizing:border-box;border-radius:24px;padding:10px 16px";
+bar.append(line);
+document.getElementById("appScreen").append(bar);
+
+function closeBar() {
+  if (bar.style.display === "none") return;
+  bar.style.display = "none";
+  input.value = line.value = "";
+  results.replaceChildren();
+  input.after(results);
+}
+
+line.addEventListener("input", () => {
+  input.value = line.value;
+  input.dispatchEvent(new Event("input"));
+});
+
+document.addEventListener("click", e => {
+  if (e.target.closest('.topbar [data-screen="search"]')) {
+    e.stopPropagation();
+    if (bar.style.display === "block") return closeBar();
+    bar.style.top = document.querySelector(".topbar").getBoundingClientRect().bottom + "px";
+    bar.style.display = "block";
+    bar.append(results);
+    line.focus();
+  } else if (!bar.contains(e.target) || e.target.closest("button, a")) {
+    setTimeout(closeBar);
+  }
+}, true);
