@@ -223,6 +223,7 @@ export function initStoryExperience({
 
     const avatar = element.querySelector("#hkStoryOwnerAvatar");
     avatar.src = safeURL(story.photoURL) || "assets/default-avatar.png";
+    avatar.dataset.uid = story.uid || "";
 
     const timeNode = element.querySelector("#hkStoryTime");
     const createdAt = Number(story.createdAt || 0);

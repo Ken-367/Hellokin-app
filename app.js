@@ -1961,7 +1961,7 @@ document.addEventListener("click", event => {
 
   const profileTarget = event.target.closest("[data-open-profile]");
   if (profileTarget) {
-    openMemberProfile(profileTarget.dataset.openProfile, "people");
+    openMemberProfile(profileTarget.dataset.openProfile, currentScreen);
     return;
   }
 
