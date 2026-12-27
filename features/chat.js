@@ -157,6 +157,7 @@ export function initChat({
       return;
     }
 
+    messagesNode.dataset.chat = activeChatId;
     messagesNode.innerHTML = snapshot.docs.map(item => {
       const message = item.data();
       const own = message.from === currentUser.uid;
@@ -166,7 +167,7 @@ export function initChat({
         ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
         : "";
 
-      return '<article class="hk-chat-bubble ' + (own ? "own" : "theirs") + '">' +
+      return '<article data-t="' + (date ? date.getTime() : 0) + '" class="hk-chat-bubble ' + (own ? "own" : "theirs") + '">' +
         '<p>' + escape(message.text) + '</p>' +
         (time ? '<time>' + escape(time) + '</time>' : "") +
         '</article>';
