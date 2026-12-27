@@ -1,0 +1,6 @@
+#hkChatMessages{display:flex;flex-direction:column;gap:6px}
+#hkChatMessages .hk-chat-bubble{flex:none;width:fit-content;max-width:80%;margin:0;padding:8px 10px 6px 12px;border:0;border-radius:14px;box-sizing:border-box}
+#hkChatMessages .hk-chat-bubble.own{align-self:flex-end;background:#7a4f0c;color:#fff5e6;border-top-right-radius:3px}
+#hkChatMessages .hk-chat-bubble.theirs{align-self:flex-start;background:#43372b;color:#fff5e6;border-top-left-radius:3px}
+#hkChatMessages .hk-chat-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#hkChatMessages .hk-chat-bubble time{display:block;text-align:right;font-size:11px;opacity:.7;margin-top:2px}
