@@ -1,7 +1,7 @@
 // Inbox previews, unread counts, search, pin/mute/archive, copy, reply, dates and wallpaper.
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot }
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, getDoc, getDocs, setDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const auth = getAuth(getApp()), db = getFirestore(getApp());
@@ -116,6 +116,7 @@ const dates = new MutationObserver(() => {
   messages.querySelectorAll(".cp-day").forEach(d => d.remove());
   let last = "";
   messages.querySelectorAll(".hk-chat-bubble").forEach(b => {
+    if (Number(b.dataset.t) <= (prefs(messages.dataset.chat).cleared || 0)) return b.remove();
     const date = new Date(Number(b.dataset.t)), day = date.toDateString();
     if (day === last || !Number(b.dataset.t)) return;
     last = day;
@@ -135,6 +136,92 @@ view.querySelector(".hk-chat-conversation-header")?.append(el("button", {
   type: "button", textContent: "⋮", ariaLabel: "Chat options", style: "margin-left:auto;background:none;border:0;color:inherit;font-size:24px",
   onclick: () => menu(Object.keys(WALLS).map(name => ["Wallpaper: " + name, () => { data.wall = name; save(); wallpaper(); }]))
 }));
+
+function sheet(title, ...nodes) {
+  document.querySelector(".cp-sheet")?.remove();
+  const box = el("div", { className: "cp-sheet" });
+  box.style.cssText = "position:fixed;inset:0;z-index:100000;background:#1c1915;color:#f6ecd9;overflow:auto;padding:12px";
+  box.append(el("button", { type: "button", textContent: "← " + title, onclick: () => box.remove(), style: "background:none;border:0;color:inherit;font:inherit;font-size:20px;padding:8px 0" }), ...nodes);
+  document.body.append(box);
+  return box;
+}
+const history = async id => (await getDocs(query(collection(db, "chats", id, "messages"), orderBy("t", "desc"), limit(300))))
+  .docs.map(d => d.data()).filter(m => m.t.toMillis() > (prefs(id).cleared || 0));
+const linkIn = m => m.text.match(/https?:\/\/[^\s#]+/)?.[0];
+const uploaded = url => url.startsWith("https://res.cloudinary.com/");
+function anchor(url, label) {
+  const a = el("a", { href: url, target: "_blank", rel: "noopener", textContent: label });
+  a.style.cssText = "display:block;color:#ffb81c;padding:10px 0;word-break:break-all";
+  return a;
+}
+async function contact(id, other, name) {
+  const box = sheet("Contact", el("p", { textContent: "Loading..." }));
+  const user = (await getDoc(doc(db, "users", other))).data() || {};
+  const photo = el("img", { src: user.photoURL || "assets/default-avatar.png" });
+  photo.style.cssText = "width:150px;height:150px;border-radius:50%;object-fit:cover;display:block;margin:20px auto";
+  box.lastChild.replaceWith(photo);
+  box.append(el("h2", { textContent: name, style: "text-align:center" }),
+    el("p", { textContent: user.username ? "@" + user.username : "", style: "text-align:center" }));
+}
+async function shared(id) {
+  const tabs = el("div"), list = el("div");
+  sheet("Media, links and documents", tabs, list);
+  const all = (await history(id)).filter(linkIn);
+  const isMedia = url => uploaded(url) && /\.(jpe?g|png|gif|webp|mp4|webm|mov)$/i.test(url);
+  const groups = { Media: isMedia, Documents: url => uploaded(url) && !isMedia(url), Links: url => !uploaded(url) };
+  const show = name => {
+    const found = all.map(linkIn).filter(groups[name]);
+    list.replaceChildren(...found.map(url => {
+      if (name !== "Media") return anchor(url, decodeURIComponent(name === "Links" ? url : url.split("/").pop()));
+      const video = /\.(mp4|webm|mov)$/i.test(url);
+      const node = el(video ? "video" : "img", { src: url, controls: video });
+      node.style.cssText = "width:33.3%;aspect-ratio:1;object-fit:cover";
+      return node;
+    }));
+    if (!found.length) list.textContent = "Nothing here in the latest 300 messages.";
+  };
+  Object.keys(groups).forEach(name => tabs.append(el("button", { type: "button", textContent: name, onclick: () => show(name), style: "padding:10px 16px;margin:8px 6px 8px 0" })));
+  show("Media");
+}
+async function find(id) {
+  const box = el("input", { type: "search", placeholder: "Search this chat", style: "width:100%;box-sizing:border-box;padding:12px" }), results = el("div");
+  sheet("Search", box, results);
+  const all = (await history(id)).filter(m => !linkIn(m) || !uploaded(linkIn(m)));
+  box.oninput = () => {
+    const term = box.value.trim().toLowerCase();
+    results.replaceChildren(...(term ? all.filter(m => m.text.toLowerCase().includes(term)) : []).map(m =>
+      el("p", { textContent: m.t.toDate().toLocaleDateString() + " · " + (m.from === uid ? "You: " : "") + m.text, style: "white-space:pre-wrap" })));
+  };
+}
+async function block(other, name) {
+  if (!confirm("Block " + name + "?")) return;
+  try {
+    await setDoc(doc(db, "blocks", uid + "_" + other), { by: uid, blocked: other, name });
+    alert(name + " is blocked. Unblock in Settings, then Privacy.");
+  } catch { alert("Could not block. Add the blocking rules in Firebase first."); }
+}
+view.querySelector('[aria-label="Chat options"]').onclick = () => {
+  const id = messages.dataset.chat;
+  if (!id) return alert("Send a message first.");
+  const other = id.split("_").find(part => part !== uid), name = $("hkChatActiveName").textContent, p = prefs(id);
+  menu([
+    ["View contact", () => contact(id, other, name)],
+    ["Media, links and documents", () => shared(id)],
+    ["Search", () => find(id)],
+    [p.mute ? "Unmute" : "Mute", () => { p.mute = !p.mute; save(); paint(); }],
+    ["Wallpaper", () => menu(Object.keys(WALLS).map(w => [w, () => { data.wall = w; save(); wallpaper(); }]))],
+    ["More", () => menu([
+      [p.pin ? "Unpin" : "Pin", () => { p.pin = !p.pin; save(); paint(); }],
+      [p.archived ? "Unarchive" : "Archive", () => { p.archived = !p.archived; save(); paint(); }],
+      ["Block", () => block(other, name)],
+      ["Clear chat on this phone", () => {
+        if (!confirm("Hide these messages on this phone? The other person keeps them.")) return;
+        p.cleared = Date.now(); save();
+        messages.querySelectorAll(".hk-chat-bubble, .cp-day").forEach(n => n.remove());
+      }]
+    ])]
+  ]);
+};
 
 onAuthStateChanged(auth, user => {
   Object.values(stops).forEach(stop => stop());
