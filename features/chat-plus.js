@@ -243,3 +243,32 @@ onAuthStateChanged(auth, user => {
   wallpaper();
   paint();
 });
+
+// Swipe a message to the right to reply
+{
+  let bubble, x = 0, y = 0;
+  document.head.insertAdjacentHTML("beforeend", "<style>#hkChatMessages .hk-chat-bubble{touch-action:pan-y}</style>");
+  const reset = () => { if (bubble) bubble.style.transform = ""; bubble = null; };
+  messages.addEventListener("pointerdown", e => {
+    bubble = e.target.closest("audio, video") ? null : e.target.closest(".hk-chat-bubble");
+    x = e.clientX; y = e.clientY;
+  });
+  messages.addEventListener("pointermove", e => {
+    if (!bubble) return;
+    const dx = e.clientX - x, dy = Math.abs(e.clientY - y);
+    bubble.style.transform = dx > 0 && dx > dy ? `translateX(${Math.min(dx, 80)}px)` : "";
+  });
+  messages.addEventListener("pointerup", e => {
+    const dx = e.clientX - x;
+    if (bubble && dx > 60 && dx > Math.abs(e.clientY - y)) {
+      const p = bubble.querySelector("p");
+      const quote = p.querySelector("img, video, audio, a") ? "Attachment"
+        : p.textContent.replace(/^↪[^\n]*\n/, "").replace(/\s+/g, " ").slice(0, 80);
+      input.value = "↪ " + quote + "\n" + input.value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    }
+    reset();
+  });
+  messages.addEventListener("pointercancel", reset);
+}
