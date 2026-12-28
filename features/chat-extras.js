@@ -147,6 +147,8 @@ emojis.hidden = true;
 });
 form.before(emojis);
 
+const pill = Object.assign(document.createElement("div"), { className: "wa-pill" }); input.before(pill); pill.append(input);
+const pill = Object.assign(document.createElement("div"), { className: "wa-pill" }); input.before(pill); pill.append(input);
 pill.prepend(button("smile", "Emojis", () => { emojis.hidden = !emojis.hidden; }));
 pill.append(
   button("clip", "Attach a file", () => pick("*/*")),
