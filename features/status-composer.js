@@ -70,17 +70,25 @@ function pick(accept, done, multiple, capture) {
   input.click();
 }
 
-async function upload(file) {
+function upload(file, progress) {
   const data = new FormData();
   data.append("file", file);
   data.append("upload_preset", cloudinary.uploadPreset);
   data.append("folder", "hellokin/stories");
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/auto/upload`, { method: "POST", body: data });
-  const out = await res.json();
-  if (!out.secure_url) throw new Error(out.error?.message || "Upload failed.");
-  return out.secure_url;
+  return new Promise((done, fail) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/auto/upload`);
+    request.upload.onprogress = e => progress?.(Math.round(e.loaded / e.total * 100));
+    request.onload = () => {
+      let out = {};
+      try { out = JSON.parse(request.responseText); } catch {}
+      out.secure_url ? done(out.secure_url) : fail(new Error(out.error?.message || "Upload failed."));
+    };
+    request.onerror = () => fail(new Error("No connection."));
+    request.send(data);
+  });
 }
-async function publish(file, song, caption, audience, overlays = []) {
+async function publish(file, song, caption, audience, overlays = [], progress) {
   const auth = getAuth(getApp()), db = getFirestore(getApp()), user = auth.currentUser;
   if (!user) throw new Error("Please sign in first.");
   const video = file.type.startsWith("video/");
@@ -91,7 +99,7 @@ async function publish(file, song, caption, audience, overlays = []) {
   const story = {
     uid: user.uid,
     username: profile.username?.trim() || user.displayName || "Hellokin Member",
-    mediaURL: await upload(file),
+    mediaURL: await upload(file, progress),
     mediaType: video ? "video" : "image",
     createdAt: now,
     expiresAt: now + 86400000,
@@ -107,31 +115,86 @@ async function publish(file, song, caption, audience, overlays = []) {
   await addDoc(collection(db, "stories"), story);
 }
 
-// getStory returns { file, song } when Send is tapped
+// Audience screen. getStories returns a list of { file, song, overlays }
+function audience(getStories, caption) {
+  const mine = screen;
+  const page = el("div");
+  page.style.cssText = "position:absolute;inset:0;background:#14181c;display:flex;flex-direction:column;gap:12px;padding:16px;overflow-y:auto";
+  let saved = "public", posted = 0, list;
+  try { saved = localStorage.getItem("hkAudience") || "public"; } catch {}
+  const back = el("button", { textContent: "← Back", onclick: () => page.remove() });
+  page.append(back, el("h2", { textContent: "Story audience" }));
+  [["public", "Public", "Everyone can see this story"], ["friends", "Friends", "Only your friends"], ["onlyMe", "Only me", "Just for you"]]
+    .forEach(([value, title, about]) => {
+      const row = el("label");
+      row.style.cssText = "display:flex;gap:12px;padding:12px;background:#2a2f33;border-radius:16px";
+      const radio = el("input", { type: "radio", name: "who", value, checked: value === saved });
+      radio.style.flex = "none";
+      const text = el("span", { textContent: title + " · " + about });
+      row.append(radio, text);
+      page.append(row);
+    });
+  const status = el("p", { textContent: "Your story disappears after 24 hours." });
+  const post = el("button", { className: "send", textContent: "Post story" });
+  post.onclick = async () => {
+    post.disabled = back.disabled = true;
+    const who = page.querySelector("input:checked").value;
+    try {
+      list ||= await getStories();
+      if (list.some(s => (s.overlays?.length || 0) > 9)) throw new Error("Use no more than 9 texts or emojis on a video.");
+      while (posted < list.length) {
+        const { file, song, overlays } = list[posted];
+        const label = list.length > 1 ? `${posted + 1} of ${list.length}: ` : "";
+        status.textContent = label + "Preparing...";
+        await publish(file, song, caption, who, overlays, n => { status.textContent = label + "Uploading " + n + "%"; });
+        posted++;
+        if (screen !== mine) return;
+      }
+      close();
+    } catch (error) {
+      status.textContent = error.message;
+      post.textContent = "Retry";
+      post.disabled = false;
+      back.disabled = posted > 0;
+      if (!posted) list = null;
+    }
+  };
+  page.append(status, post);
+  screen.append(page);
+}
 function footer(getStory, hasCaption) {
   const bar = el("div", { className: "bar" });
   const caption = el("input", { placeholder: "Add a caption...", maxLength: 150, hidden: !hasCaption });
-  const who = el("select");
-  [["public", "Public"], ["friends", "Friends"], ["onlyMe", "Only me"]].forEach(([v, t]) => who.append(new Option(t, v)));
-  try { who.value = localStorage.getItem("hkAudience") || "public"; } catch {}
-  const send = el("button", { className: "send", textContent: "Send" });
-  send.onclick = async () => {
-    const mine = screen;
-    send.disabled = true;
-    send.textContent = "Sending...";
-    try {
-      const { file, song, overlays } = await getStory();
-      if ((overlays?.length || 0) > 9) throw new Error("Use no more than 9 texts or emojis on a video.");
-      await publish(file, song, caption.value.trim(), who.value, overlays);
-      if (screen === mine) close();
-    } catch (error) {
-      alert(error.message);
-      send.disabled = false;
-      send.textContent = "Send";
-    }
-  };
-  bar.append(caption, who, send);
+  const next = el("button", { className: "send", textContent: "Next" });
+  next.onclick = () => audience(async () => [await getStory()], caption.value.trim());
+  bar.append(caption, next);
   screen.append(bar);
+}
+// Grid for several photos or videos
+function selection(files) {
+  if (files.length === 1) return preview(files[0]);
+  let chosen = files.slice(0, 10);
+  show('<div style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:150px;gap:4px;padding:4px"></div>');
+  const grid = screen.children[1], bar = el("div", { className: "bar" });
+  const count = el("span"), next = el("button", { className: "send", textContent: "Next" });
+  const draw = () => {
+    count.textContent = chosen.length + " selected";
+    next.disabled = !chosen.length;
+    grid.replaceChildren(...chosen.map(file => {
+      const cell = el("div");
+      cell.style.cssText = "position:relative;min-height:0";
+      const media = el(file.type.startsWith("video/") ? "video" : "img", { src: url(file), muted: true });
+      media.style.cssText = "width:100%;height:100%;object-fit:cover";
+      const remove = el("button", { textContent: "✕", onclick: () => { chosen = chosen.filter(f => f !== file); draw(); } });
+      remove.style.cssText = "position:absolute;top:4px;right:4px;padding:4px 10px";
+      cell.append(media, remove);
+      return cell;
+    }));
+  };
+  next.onclick = () => audience(async () => chosen.map(file => ({ file })), "");
+  bar.append(count, next);
+  screen.append(bar);
+  draw();
 }
 function preview(file, song) {
   show("");
@@ -191,7 +254,7 @@ const actions = {
   },
   Voice: record,
   Camera: () => pick("image/*", ([f]) => preview(f), false, "environment"),
-  Gallery: () => pick("image/*,video/*", ([f]) => preview(f))
+  Gallery: () => pick("image/*,video/*", selection, true)
 };
 
 document.addEventListener("click", event => {
