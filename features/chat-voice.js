@@ -1,3 +1,4 @@
+import { makePlayer } from "./voice-player.js";
 const $ = id => document.getElementById(id);
 const list = $("hkChatMessages"), input = $("hkChatMessageInput"), send = $("hkChatSendButton");
 
@@ -16,27 +17,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
 function player(audio) {
-  const url = audio.getAttribute("src").split("#")[0];
-  const sound = new Audio(url.replace(/\.\w+$/, ".mp3"));
-  sound.preload = "metadata";
-  sound.addEventListener("error", () => { sound.src = url; }, { once: true });
-  const box = document.createElement("div");
-  box.className = "wa-voice";
-  box.innerHTML = '<button type="button" aria-label="Play voice note">▶</button><input type="range" min="0" max="100" value="0"><small>0:00</small>';
-  const [play, bar, time] = box.children;
-  const paint = () => {
-    const total = Number.isFinite(sound.duration) ? sound.duration : 0;
-    bar.value = total ? sound.currentTime / total * 100 : 0;
-    time.textContent = clock(sound.paused && !sound.currentTime ? total : sound.currentTime);
-    play.textContent = sound.paused ? "▶" : "❚❚";
-  };
-  ["loadedmetadata", "timeupdate", "play", "pause"].forEach(name => sound.addEventListener(name, paint));
-  sound.addEventListener("ended", () => { sound.currentTime = 0; paint(); });
-  play.onclick = () => sound.paused ? sound.play() : sound.pause();
-  bar.oninput = () => { if (Number.isFinite(sound.duration)) sound.currentTime = bar.value / 100 * sound.duration; };
-  new MutationObserver((_, watcher) => { if (!box.isConnected || !box.getClientRects().length) { sound.pause(); watcher.disconnect(); } })
+  const { node, sound } = makePlayer(audio.getAttribute("src"));
+  new MutationObserver((_, watcher) => { if (!node.isConnected || !node.getClientRects().length) { sound.pause(); watcher.disconnect(); } })
     .observe($("hkChatConversationView"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-  audio.replaceWith(box);
+  audio.replaceWith(node);
 }
 
 new MutationObserver(() => list.querySelectorAll("audio").forEach(player)).observe(list, { childList: true, subtree: true });

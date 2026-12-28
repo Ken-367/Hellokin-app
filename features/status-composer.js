@@ -1,3 +1,4 @@
+import { makePlayer } from "./voice-player.js";
 // Hellokin status composer: choose, preview, send. The only story-posting code.
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -136,7 +137,7 @@ function preview(file, song) {
   show("");
   const editor = createEditor(file);
   screen.append(editor.root);
-  if (song) screen.append(el("audio", { src: url(song), controls: true }));
+  if (song) screen.append(makePlayer(url(song)).node);
   footer(async () => ({ ...await editor.result(), song }), true);
 }
 

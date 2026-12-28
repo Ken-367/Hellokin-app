@@ -1,3 +1,4 @@
+import { makePlayer } from "./voice-player.js";
 // WhatsApp-style status list and viewer.
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -153,7 +154,8 @@ function openViewer(queue, person, storyId) {
         box.append(t);
       }, { once: true });
     });
-    song = story.musicURL ? new Audio(story.musicURL) : null;
+    const voice = story.musicURL ? makePlayer(story.musicURL) : null;
+    song = voice?.sound || null;
     const top = el("div", "ws-top"), bars = el("div", "ws-bars"), head = el("div", "ws-head");
     const fills = queue[p].map((s, n) => {
       const bar = el("i"), fill = el("b");
@@ -171,6 +173,7 @@ function openViewer(queue, person, storyId) {
     top.append(bars, head);
     const bottom = el("div", "ws-bottom");
     if (mine) ownControls(bottom, story); else replyControls(bottom, story);
+    if (voice) bottom.prepend(voice.node);
     root.replaceChildren(box, top, bottom);
     if (video) media.play().catch(() => { media.muted = true; media.play(); });
     song?.play().catch(() => {});
@@ -183,7 +186,9 @@ function openViewer(queue, person, storyId) {
       if (paused || (video ? !media.duration : !media.complete)) return;
       done += 100;
       const length = video ? media.duration * 1000 : song ? 15000 : 5000;
-      const part = video ? media.currentTime * 1000 / length : done / length;
+      const audioLength = voice ? Math.min(voice.total(), 60) : 0;
+      const part = video ? media.currentTime * 1000 / length
+        : audioLength && (song.currentTime || !song.paused) ? song.currentTime / audioLength : done / length;
       fills[i].style.width = Math.min(part, 1) * 100 + "%";
       if (part >= 1 || media.ended) move(1);
     }, 100);

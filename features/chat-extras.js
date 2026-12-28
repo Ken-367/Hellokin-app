@@ -1,3 +1,4 @@
+import { makePlayer } from "./voice-player.js";
 import { cloudinary } from "../cloudinary-config.js";
 const $ = id => document.getElementById(id);
 const form = $("hkChatMessageForm"), input = $("hkChatMessageInput"), send = $("hkChatSendButton"), list = $("hkChatMessages");
@@ -50,7 +51,7 @@ function sendFile(file, voice) {
   if (["image", "video", "audio"].includes(kind)) {
     const media = make(kind === "image" ? "img" : kind, { src: local, controls: true });
     media.style.cssText = "max-width:100%;max-height:100%";
-    stage.append(media);
+    stage.append(kind === "audio" ? makePlayer(local).node : media);
   }
   stage.append(make("p", { textContent: (voice ? "Voice message" : file.name) + " · " + (file.size / 1048576).toFixed(1) + " MB" }));
   const caption = make("input", { placeholder: "Add a caption...", maxLength: 1000, hidden: voice });
