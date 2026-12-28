@@ -11,11 +11,14 @@
 #hkChatMessages .hk-chat-bubble.theirs{background:#202c33;color:#e9edef}
 #hkChatConversationView .hk-chat-conversation-header{display:flex;align-items:center;gap:10px;padding:8px;background:#0b141a;color:#e9edef}
 #hkChatConversationView .hk-chat-avatar{width:40px;height:40px;border-radius:50%;border:2px solid #25d366;flex:none;display:grid;place-items:center;overflow:hidden}
-#hkChatConversationView .hk-chat-conversation-header small{display:none}
+#hkChatConversationView .hk-chat-conversation-header small{display:block;font-size:12px;color:#8696a0}
 #hkChatMessageForm{display:flex;align-items:flex-end;gap:6px;padding:8px;background:#0b141a}
 #hkChatMessageForm #hkChatMessageInput{flex:1;min-width:0;margin:0;background:#202c33;color:#e9edef;border:0;border-radius:24px;padding:12px 16px}
 #hkChatMessageForm button:not(#hkChatSendButton){flex:none;width:40px;min-height:44px;padding:0;background:none;border:0;color:#aebac1}
-#hkChatMessageForm #hkChatSendButton{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#25d366;color:#0b141a;font-size:0}
-#hkChatSendButton::after{content:"➤";font-size:22px}
+#hkChatMessageForm #hkChatSendButton{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#25d366;color:#0b141a}
 body .cp-menu{left:auto;right:8px;top:56px;bottom:auto;min-width:230px;max-height:75vh;overflow:auto;background:#182229;border-radius:14px;box-shadow:0 6px 24px #0008}
 body .cp-menu button{color:#e9edef}
+#hkChatMessageForm .wa-pill{background:#202c33;border-radius:24px}
+#hkChatConversationView .wa-call{margin-left:auto;background:none;border:0;color:inherit;padding:8px}
+#hkChatConversationView .wa-call~.wa-call{margin-left:0}
+#hkChatConversationView [aria-label="Chat options"]{margin-left:0!important}

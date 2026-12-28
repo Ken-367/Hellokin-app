@@ -205,11 +205,13 @@ view.querySelector('[aria-label="Chat options"]').onclick = () => {
   if (!id) return alert("Send a message first.");
   const other = id.split("_").find(part => part !== uid), name = $("hkChatActiveName").textContent, p = prefs(id);
   menu([
+    ["New group", () => soon("Groups")],
     ["View contact", () => contact(id, other, name)],
     ["Media, links and documents", () => shared(id)],
     ["Search", () => find(id)],
     [p.mute ? "Unmute" : "Mute", () => { p.mute = !p.mute; save(); paint(); }],
-    ["Wallpaper", () => menu(Object.keys(WALLS).map(w => [w, () => { data.wall = w; save(); wallpaper(); }]))],
+    ["Disappearing messages", () => soon("Disappearing messages")],
+    ["Chat theme", () => menu(Object.keys(WALLS).map(w => [w, () => { data.wall = w; save(); wallpaper(); }]))],
     ["More", () => menu([
       [p.pin ? "Unpin" : "Pin", () => { p.pin = !p.pin; save(); paint(); }],
       [p.archived ? "Unarchive" : "Archive", () => { p.archived = !p.archived; save(); paint(); }],
@@ -222,6 +224,15 @@ view.querySelector('[aria-label="Chat options"]').onclick = () => {
     ])]
   ]);
 };
+
+function soon(name) { alert(name + " is not ready yet."); }
+const options = view.querySelector('[aria-label="Chat options"]');
+[["Video call", "M3 6h12v12H3zM15 10l6-3v10l-6-3"],
+ ["Voice call", "M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2"]].forEach(([name, d]) => {
+  const b = el("button", { type: "button", className: "wa-call", ariaLabel: name, onclick: () => soon(name) });
+  b.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  options.before(b);
+});
 
 onAuthStateChanged(auth, user => {
   Object.values(stops).forEach(stop => stop());
