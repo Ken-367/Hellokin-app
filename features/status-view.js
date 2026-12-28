@@ -4,6 +4,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, collection, query, where, onSnapshot, doc, setDoc, addDoc, getDoc, deleteDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+import { FONTS } from "./status-editor.js";
 const app = getApp(), auth = getAuth(app), db = getFirestore(app);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
 const css = document.head.appendChild(el("style"));
@@ -138,7 +139,19 @@ function openViewer(queue, person, storyId) {
     (story.overlays || []).forEach(o => {
       const t = el("div", "ws-over", o.content);
       t.style.left = o.x + "%"; t.style.top = o.y + "%";
-      box.append(t);
+      if (!o.size) return box.append(t);
+      // Edited text is placed relative to the video picture, not the whole screen
+      const video = media;
+      video.addEventListener("loadedmetadata", () => {
+        const w = Math.min(box.clientWidth, box.clientHeight * video.videoWidth / video.videoHeight);
+        const h = w * video.videoHeight / video.videoWidth;
+        Object.assign(t.style, {
+          left: (box.clientWidth - w) / 2 + w * o.x / 100 + "px", top: (box.clientHeight - h) / 2 + h * o.y / 100 + "px",
+          fontSize: w * o.size / 100 + "px", fontFamily: FONTS[o.font] || FONTS[0], color: o.color, background: o.bg || "transparent",
+          textAlign: o.align, whiteSpace: "pre", lineHeight: "1.25", transform: `translate(-50%,-50%) rotate(${Number(o.rot) || 0}deg)`
+        });
+        box.append(t);
+      }, { once: true });
     });
     song = story.musicURL ? new Audio(story.musicURL) : null;
     const top = el("div", "ws-top"), bars = el("div", "ws-bars"), head = el("div", "ws-head");

@@ -4,6 +4,7 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-aut
 import { getFirestore, collection, addDoc, doc, getDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { cloudinary } from "../cloudinary-config.js";
+import { createEditor } from "./status-editor.js";
 
 const P = {
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -78,7 +79,7 @@ async function upload(file) {
   if (!out.secure_url) throw new Error(out.error?.message || "Upload failed.");
   return out.secure_url;
 }
-async function publish(file, song, caption, audience) {
+async function publish(file, song, caption, audience, overlays = []) {
   const auth = getAuth(getApp()), db = getFirestore(getApp()), user = auth.currentUser;
   if (!user) throw new Error("Please sign in first.");
   const video = file.type.startsWith("video/");
@@ -94,7 +95,7 @@ async function publish(file, song, caption, audience) {
     createdAt: now,
     expiresAt: now + 86400000,
     audience,
-    overlays: caption ? [{ type: "text", content: caption, x: 50, y: 88 }] : []
+    overlays: [...overlays, ...(caption ? [{ type: "text", content: caption, x: 50, y: 88 }] : [])]
   };
   const photo = profile.photoURL || user.photoURL || "";
   if (photo.startsWith("https://")) story.photoURL = photo;
@@ -118,8 +119,9 @@ function footer(getStory, hasCaption) {
     send.disabled = true;
     send.textContent = "Sending...";
     try {
-      const { file, song } = await getStory();
-      await publish(file, song, caption.value.trim(), who.value);
+      const { file, song, overlays } = await getStory();
+      if ((overlays?.length || 0) > 9) throw new Error("Use no more than 9 texts or emojis on a video.");
+      await publish(file, song, caption.value.trim(), who.value, overlays);
       if (screen === mine) close();
     } catch (error) {
       alert(error.message);
@@ -131,11 +133,11 @@ function footer(getStory, hasCaption) {
   screen.append(bar);
 }
 function preview(file, song) {
-  show('<div class="stage"></div>');
-  const video = file.type.startsWith("video/");
-  screen.querySelector(".stage").append(el(video ? "video" : "img", { src: url(file), controls: video }));
+  show("");
+  const editor = createEditor(file);
+  screen.append(editor.root);
   if (song) screen.append(el("audio", { src: url(song), controls: true }));
-  footer(() => ({ file, song }), true);
+  footer(async () => ({ ...await editor.result(), song }), true);
 }
 
 async function record() {
@@ -157,36 +159,13 @@ async function record() {
 
 const actions = {
   Text() {
-    const colors = ["#075e54", "#7b4fa3", "#c2506a", "#2f6f9f", "#a8641f"];
+    const colors = ["#2b2b2b", "#a8641f", "#075e54", "#7b4fa3", "#c2506a", "#2f6f9f"];
     let n = 0;
-    show('<div class="stage"><textarea maxlength="300" placeholder="Type a status"></textarea></div>');
-    const root = screen, area = root.querySelector("textarea");
-    const colour = el("button", { textContent: "Colour" });
-    const paint = () => root.style.background = colors[n % colors.length];
-    colour.onclick = () => { n++; paint(); };
-    root.querySelector(".bar").append(colour);
-    paint();
-    footer(async () => {
-      const text = area.value.trim();
-      if (!text) throw new Error("Type something first.");
-      const file = await canvasFile(g => {
-        g.fillStyle = colors[n % colors.length];
-        g.fillRect(0, 0, 1080, 1920);
-        g.fillStyle = "#fff"; g.font = "64px sans-serif"; g.textAlign = "center";
-        const lines = [];
-        text.split("\n").forEach(part => {
-          let line = "";
-          for (const ch of part) {
-            if (g.measureText(line + ch).width > 940) { lines.push(line); line = ""; }
-            line += ch;
-          }
-          lines.push(line);
-        });
-        lines.forEach((l, i) => g.fillText(l, 540, 960 + (i - (lines.length - 1) / 2) * 84));
-      });
-      return { file };
-    });
-    area.focus();
+    show("");
+    const editor = createEditor(null, colors[0]);
+    screen.querySelector(".bar").append(el("button", { textContent: "Background", onclick: () => editor.background(colors[++n % colors.length]) }));
+    screen.append(editor.root);
+    footer(() => editor.result(), false);
   },
   Music: () => pick("audio/*", async ([song]) => {
     preview(await card("\u266A"), song);
