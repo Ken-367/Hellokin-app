@@ -71,7 +71,7 @@ function row(group, name, note) {
     const colour = seen.has(s.id) ? "#667781" : "#25d366";
     return `${colour} ${i * step}deg ${(i + 1) * step - gap}deg, transparent ${(i + 1) * step - gap}deg ${(i + 1) * step}deg`;
   }).join(",") + ")" : "none";
-  img.src = group.at(-1)?.photoURL || me.photoURL || "assets/default-avatar.png";
+  img.src = group.at(-1)?.photoURL || (group.length && group[0].uid !== me.uid ? "" : me.photoURL) || "assets/default-avatar.png";
   ring.append(img);
   text.append(el("small", "", note));
   b.append(ring, text);
@@ -163,7 +163,11 @@ function openViewer(queue, person, storyId) {
     });
     const back = el("button", "", "←");
     back.onclick = close;
-    head.append(back, el("span", "", (mine ? "My status" : story.username) + " · " + ago(story.createdAt)));
+    const face = el("img");
+    face.style.cssText = "width:40px;height:40px;border-radius:50%;object-fit:cover";
+    face.src = story.photoURL || "assets/default-avatar.png";
+    getDoc(doc(db, "users", story.uid)).then(u => { if (u.data()?.photoURL) face.src = u.data().photoURL; }).catch(() => {});
+    head.append(back, face, el("span", "", (mine ? "My status" : story.username) + " · " + ago(story.createdAt)));
     top.append(bars, head);
     const bottom = el("div", "ws-bottom");
     if (mine) ownControls(bottom, story); else replyControls(bottom, story);

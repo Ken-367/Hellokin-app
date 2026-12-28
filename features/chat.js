@@ -205,6 +205,12 @@ export function initChat({
       listView.hidden = true;
       conversationView.hidden = false;
       messagesNode.innerHTML = '<p class="muted">Loading messages...</p>';
+      getDoc(doc(db, "users", chatId.split("_").find(id => id !== sessionUser.uid))).then(found => {
+        const url = found.data()?.photoURL || "";
+        if (activeChatId === chatId && /^https:/i.test(url)) {
+          activeAvatar.innerHTML = '<img src="' + escape(url) + '" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">';
+        }
+      }).catch(() => {});
       messageInput.value = "";
 
       const messageQuery = query(
@@ -315,60 +321,21 @@ export function initChat({
       return;
     }
 
-    sending = true;
-    sendButton.disabled = true;
+    const recipientUid = chatId.split("_").find(uid => uid !== sessionUser.uid);
+    messageInput.value = "";
+    messageInput.dispatchEvent(new Event("input", { bubbles: true }));
+    showStatus("");
 
-    try {
-      const chatSnapshot = await getDoc(doc(db, "chats", chatId));
-
-      if (authGeneration !== sessionGeneration ||
-          currentUser?.uid !== sessionUser.uid || activeChatId !== chatId) return;
-
-      if (!chatSnapshot.exists() ||
-          !chatSnapshot.data().members?.includes(sessionUser.uid)) {
-        throw new Error("You no longer have access to this conversation.");
-      }
-
-      await addDoc(
-        collection(db, "chats", chatId, "messages"),
-        {
-          from: sessionUser.uid,
-          text,
-          t: Timestamp.now()
-        }
-      );
-
-      const recipientUid = chatSnapshot.data().members.find(
-        uid => uid !== sessionUser.uid
-      );
-
-      if (recipientUid) {
-        try {
-          await addDoc(collection(db, "notifications"), {
-            recipientUid,
-            senderUid: sessionUser.uid,
-            type: "chat_message",
-            chatId,
-            createdAt: Date.now(),
-            read: false
-          });
-        } catch (notificationError) {
-          console.error("Message was sent, but its notification could not be created:", notificationError);
-        }
-      }
-
-      if (authGeneration === sessionGeneration &&
-          currentUser?.uid === sessionUser.uid && activeChatId === chatId) {
-        messageInput.value = "";
-        showStatus("");
-      }
-    } catch (error) {
-      console.error("Sending chat message failed:", error);
-      showStatus("Message could not be sent: " + error.message, true);
-    } finally {
-      sending = false;
-      sendButton.disabled = false;
-    }
+    // Firestore shows the message immediately; the rules still check membership
+    addDoc(collection(db, "chats", chatId, "messages"), { from: sessionUser.uid, text, t: Timestamp.now() })
+      .then(() => addDoc(collection(db, "notifications"), {
+        recipientUid, senderUid: sessionUser.uid, type: "chat_message", chatId, createdAt: Date.now(), read: false
+      }).catch(error => console.warn("No notification:", error.message)))
+      .catch(error => {
+        if (activeChatId === chatId && !messageInput.value) messageInput.value = text;
+        showStatus("Message could not be sent: " + error.message, true);
+        alert("Not sent: " + text.slice(0, 60));
+      });
   });
 
   onAuthStateChanged(auth, user => {

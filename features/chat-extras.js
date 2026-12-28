@@ -42,6 +42,14 @@ async function sendFile(file, voice) {
   try {
     if (file.size > 25 * 1024 * 1024) throw new Error("File must be under 25 MB.");
     input.placeholder = "Uploading...";
+    if (file.type === "image/jpeg" && file.size > 600 * 1024) {
+      const picture = await createImageBitmap(file);
+      const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+      const canvas = Object.assign(document.createElement("canvas"), { width: picture.width * scale, height: picture.height * scale });
+      canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+      const small = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+      if (small && small.size < file.size) file = new File([small], file.name || "photo.jpg", { type: "image/jpeg" });
+    }
     const data = new FormData();
     data.append("file", file);
     data.append("upload_preset", cloudinary.uploadPreset);
