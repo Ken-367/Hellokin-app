@@ -26,7 +26,8 @@ const rows = {
   activity: "list", help: "help", about: "info"
 };
 const extra = { "Share my profile": "user", "Default audience": "people",
-  "Device permissions": "lock", "Community rules": "list" };
+  "Device permissions": "lock", "Community rules": "list",
+  "Profile details": "user", "Posts and Reels": "reels", Stories: "plus", Blocking: "shield" };
 document.querySelectorAll("#settingsPage .settings-list button").forEach(row => {
   const name = rows[row.dataset.screen] || extra[row.querySelector("span")?.textContent];
   const symbol = row.firstChild;

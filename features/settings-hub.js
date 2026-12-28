@@ -57,16 +57,31 @@ const rules = () => sheet("Community rules",
 const groups = {
   "Your account": [["Account", "account-settings"], ["Password and security", "security"], ["Share my profile", profileLink]],
   "Tools and privacy": [["Privacy Checkup", "privacy"], ["Default audience", audience]],
+  "Audience and visibility": [["Profile details", "=account-settings"], ["Posts and Reels", "=activity"], ["Stories", audience], ["Blocking", "=privacy"]],
   "Preferences": [["Notifications", "notifications"], ["Appearance", "appearance"], ["Chats", "chat-settings"]],
   "Your activity": [["Your activity", "activity"], ["Friends", "friends-settings"], ["Device permissions", permissions]],
   "Help and policies": [["Help and support", "help"], ["Community rules", rules], ["About Hellokin", "about"]]
 };
 
+const about = {
+  "Your account": "Password, security and personal details.",
+  "Tools and privacy": "Control and manage your privacy.",
+  "Audience and visibility": "Control who can see what you share.",
+  "Preferences": "Customize your experience on Hellokin.",
+  "Your activity": "Review your activity and content.",
+  "Help and policies": "Support and community rules."
+};
+
 if (list) {
   const old = [...list.querySelectorAll("button[data-screen]")];
   Object.entries(groups).forEach(([title, rows]) => {
-    list.append(el("h3", { textContent: title, style: "margin:0;padding:18px 16px 6px" }));
+    list.append(el("h3", { textContent: title, style: "margin:0;padding:18px 16px 4px" }),
+      el("p", { textContent: about[title], style: "margin:0;padding:0 16px 8px;opacity:.65;font-size:14px" }));
     rows.forEach(([label, target]) => {
+      if (typeof target === "string" && target[0] === "=") {
+        const screen = target.slice(1);
+        target = () => old.find(b => b.dataset.screen === screen)?.click();
+      }
       let row = old.find(b => b.dataset.screen === target);
       if (row) row.querySelector("span").textContent = label;
       else {
