@@ -36,42 +36,89 @@ const update = () => {
   send.innerHTML = recorder?.state === "recording" ? icons.stop : input.value.trim() ? icons.send : icons.mic;
 };
 
-async function sendFile(file, voice) {
+function sendFile(file, voice) {
   const chat = $("hkChatActiveName").textContent;
-  const draft = input.value;
-  try {
-    if (file.size > 25 * 1024 * 1024) throw new Error("File must be under 25 MB.");
-    input.placeholder = "Uploading...";
-    if (file.type === "image/jpeg" && file.size > 600 * 1024) {
-      const picture = await createImageBitmap(file);
-      const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-      const canvas = Object.assign(document.createElement("canvas"), { width: picture.width * scale, height: picture.height * scale });
-      canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
-      const small = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
-      if (small && small.size < file.size) file = new File([small], file.name || "photo.jpg", { type: "image/jpeg" });
-    }
-    const data = new FormData();
-    data.append("file", file);
-    data.append("upload_preset", cloudinary.uploadPreset);
-    const reply = await fetch("https://api.cloudinary.com/v1_1/" + cloudinary.cloudName + "/auto/upload", { method: "POST", body: data });
-    const result = await reply.json();
-    if (!result.secure_url) throw new Error(result.error?.message || "Upload failed.");
-    if ($("hkChatActiveName").textContent !== chat) throw new Error("You changed chats, so it was not sent.");
-    input.value = result.secure_url + (voice ? "#voice" : "");
-    form.requestSubmit();
-    setTimeout(() => { if (!input.value) input.value = draft; update(); }, 1500);
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    input.placeholder = "Message";
+  if (file.size > 25 * 1024 * 1024) return alert("File must be under 25 MB.");
+  document.querySelector(".wa-preview")?.remove();
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+  const box = make("div", { className: "wa-preview" });
+  box.style.cssText = "position:fixed;inset:0;z-index:100000;background:#14110e;color:#f6ecd9;display:flex;flex-direction:column;gap:10px;padding:12px";
+  const local = URL.createObjectURL(file);
+  const kind = file.type.split("/")[0];
+  const stage = make("div");
+  stage.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden";
+  if (["image", "video", "audio"].includes(kind)) {
+    const media = make(kind === "image" ? "img" : kind, { src: local, controls: true });
+    media.style.cssText = "max-width:100%;max-height:100%";
+    stage.append(media);
   }
-}
+  stage.append(make("p", { textContent: (voice ? "Voice message" : file.name) + " · " + (file.size / 1048576).toFixed(1) + " MB" }));
+  const caption = make("input", { placeholder: "Add a caption...", maxLength: 1000, hidden: voice });
+  const bar = make("progress", { max: 100, value: 0, hidden: true });
+  const status = make("p", {});
+  const cancel = make("button", { type: "button", textContent: "Cancel" });
+  const go = make("button", { type: "button", textContent: "Send" });
+  const buttons = make("div");
+  buttons.style.cssText = "display:flex;justify-content:space-between";
+  for (const b of [cancel, go]) b.style.cssText = "padding:12px 28px;border:0;border-radius:30px;font:inherit";
+  go.style.background = "#ffb81c";
+  buttons.append(cancel, go);
+  caption.style.cssText = "padding:14px;border:0;border-radius:30px;font:inherit";
+  box.append(stage, caption, bar, status, buttons);
+  document.body.append(box);
+  let request, uploaded;
+  const close = () => { request?.abort(); URL.revokeObjectURL(local); box.remove(); };
+  cancel.onclick = close;
 
-const pill = document.createElement("div");
-pill.className = "wa-pill";
-input.before(pill);
-pill.append(input);
-input.placeholder = "Message";
+  async function shrink() {
+    if (file.type !== "image/jpeg" || file.size < 600 * 1024) return file;
+    const picture = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+    const canvas = make("canvas", { width: picture.width * scale, height: picture.height * scale });
+    canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const small = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+    return small && small.size < file.size ? new File([small], file.name || "photo.jpg", { type: "image/jpeg" }) : file;
+  }
+  const upload = small => new Promise((done, fail) => {
+    const data = new FormData();
+    data.append("file", small);
+    data.append("upload_preset", cloudinary.uploadPreset);
+    request = new XMLHttpRequest();
+    request.open("POST", "https://api.cloudinary.com/v1_1/" + cloudinary.cloudName + "/auto/upload");
+    request.upload.onprogress = e => {
+      bar.value = e.loaded / e.total * 100;
+      status.textContent = "Uploading " + Math.round(bar.value) + "%";
+    };
+    request.onload = () => {
+      let result = {};
+      try { result = JSON.parse(request.responseText); } catch {}
+      result.secure_url ? done(result.secure_url) : fail(new Error(result.error?.message || "Upload failed."));
+    };
+    request.onerror = () => fail(new Error("No connection."));
+    request.send(data);
+  });
+
+  go.onclick = async () => {
+    go.disabled = true;
+    bar.hidden = false;
+    try {
+      uploaded ||= await upload(await shrink());
+      if (!box.isConnected) return;
+      if ($("hkChatActiveName").textContent !== chat || $("hkChatConversationView").hidden) throw new Error("You left this chat, so it was not sent.");
+      const draft = input.value;
+      input.value = uploaded + (voice ? "#voice" : "");
+      form.requestSubmit();
+      if (caption.value.trim()) { input.value = caption.value.trim(); form.requestSubmit(); }
+      input.value = draft;
+      update();
+      close();
+    } catch (error) {
+      status.textContent = error.message;
+      go.textContent = "Retry";
+      go.disabled = false;
+    }
+  };
+}
 
 function button(icon, label, action) {
   const b = document.createElement("button");
