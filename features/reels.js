@@ -1,7 +1,8 @@
-// Reels, step 1: record or upload, share, and a full-screen swipe feed.
+// Reels: create, swipe feed, likes, comments, share and save.
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, doc, getDoc, getDocs, addDoc, limit }
+import { getFirestore, collection, query, where, doc, getDoc, getDocs, addDoc, limit,
+  setDoc, deleteDoc, getCountFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { cloudinary } from "../cloudinary-config.js";
 
@@ -88,6 +89,81 @@ const player = new IntersectionObserver(entries => entries.forEach(e => {
 }), { threshold: [0, 0.6] });
 let muted = true;
 
+const oops = error => { console.warn(error); alert("That did not work. Check your Firebase rules."); };
+const mineIn = (reel, group) => doc(db, "reels", reel.id, group, auth.currentUser.uid);
+const count = async (reel, group) => (await getCountFromServer(collection(db, "reels", reel.id, group))).data().count;
+
+async function comments(reel, done) {
+  const sheet = el("div");
+  sheet.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:65%;z-index:100000;background:#29231B;color:#fff5e6;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding:12px";
+  const list = el("div"), form = el("form");
+  list.style.cssText = "flex:1;overflow-y:auto";
+  form.style.cssText = "display:flex;gap:6px";
+  const box = el("input", { placeholder: "Add a comment...", maxLength: 1000, required: true });
+  box.style.cssText = "flex:1;min-width:0;padding:12px;border:0;border-radius:24px;font:inherit";
+  form.append(box, el("button", { textContent: "Send" }));
+  sheet.append(el("button", { type: "button", textContent: "✕ Close", onclick: () => { sheet.remove(); done(); } }), list, form);
+  page.append(sheet);
+  const show = async () => {
+    const all = (await getDocs(collection(db, "reels", reel.id, "comments"))).docs.map(d => d.data())
+      .sort((a, b) => a.createdAt - b.createdAt);
+    list.replaceChildren(...(all.length ? all.map(c => el("p", { textContent: c.username + ": " + c.text }))
+      : [el("p", { textContent: "No comments yet." })]));
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const text = box.value.trim(), user = auth.currentUser;
+    if (!text) return;
+    box.value = "";
+    try {
+      const profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
+      await addDoc(collection(db, "reels", reel.id, "comments"),
+        { uid: user.uid, username: profile.username || "Member", text, createdAt: Date.now() });
+      await show();
+    } catch (error) { box.value = text; oops(error); }
+  };
+  show().catch(oops);
+}
+
+// Buttons on the right side of a reel
+function rail(reel, share) {
+  const bar = el("div");
+  bar.style.cssText = "position:absolute;right:10px;bottom:20px;display:flex;flex-direction:column;gap:12px";
+  const make = (label, run) => {
+    const b = el("button", { type: "button", textContent: label, onclick: run });
+    b.style.cssText = "border:0;border-radius:20px;padding:10px 12px;background:#0008;color:#fff;font:inherit";
+    bar.append(b);
+    return b;
+  };
+  let liked = false, saved = false, likes = 0;
+  const paint = () => {
+    like.textContent = (liked ? "❤️ " : "🤍 ") + likes;
+    save.textContent = saved ? "🔖 Saved" : "🔖 Save";
+  };
+  const toggle = async (group, on) => on ? deleteDoc(mineIn(reel, group))
+    : setDoc(mineIn(reel, group), { createdAt: Date.now() });
+  const like = make("🤍", async () => {
+    like.disabled = true;
+    try { await toggle("likes", liked); liked = !liked; likes += liked ? 1 : -1; paint(); } catch (e) { oops(e); }
+    like.disabled = false;
+  });
+  const talk = make("💬", () => comments(reel, refresh));
+  const save = make("🔖 Save", async () => {
+    try { await toggle("saves", saved); saved = !saved; paint(); } catch (e) { oops(e); }
+  });
+  make("↗ Share", share);
+  async function refresh() {
+    try {
+      const [a, b, n, m] = await Promise.all([getDoc(mineIn(reel, "likes")), getDoc(mineIn(reel, "saves")),
+        count(reel, "likes"), count(reel, "comments")]);
+      liked = a.exists(); saved = b.exists(); likes = n;
+      talk.textContent = "💬 " + m;
+      paint();
+    } catch (error) { console.warn("Reel counts:", error); }
+  }
+  return { bar, refresh };
+}
+
 function slide(reel) {
   const box = el("div");
   box.style.cssText = "position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;color:#fff";
@@ -97,11 +173,11 @@ function slide(reel) {
   video.onplay = () => { video.muted = muted; };
   const info = el("div", { textContent: "@" + reel.username + "\n" + reel.caption });
   info.style.cssText = "position:absolute;left:14px;right:80px;bottom:16px;white-space:pre-wrap;text-shadow:0 1px 4px #000";
-  const send = el("button", { type: "button", textContent: "Share", onclick: () => navigator.share
+  const actions = rail(reel, () => navigator.share
     ? navigator.share({ url: reel.videoURL }).catch(() => {})
-    : navigator.clipboard.writeText(reel.videoURL).then(() => alert("Link copied.")) });
-  send.style.cssText = "position:absolute;right:10px;bottom:20px;border:0;border-radius:20px;padding:10px 14px;background:#0008;color:#fff";
-  box.append(video, info, send);
+    : navigator.clipboard.writeText(reel.videoURL).then(() => alert("Link copied.")));
+  video.addEventListener("play", actions.refresh, { once: true });
+  box.append(video, info, actions.bar);
   player.observe(video);
   return box;
 }
@@ -118,13 +194,31 @@ async function load() {
       getDocs(query(reels, where("uid", "==", me))),
       ...friends.map(f => getDocs(query(reels, where("uid", "==", f), where("audience", "==", "friends"))))
     ]);
-    const all = new Map(found.flatMap(s => s.docs).map(d => [d.id, d.data()]));
+    const all = new Map(found.flatMap(s => s.docs).map(d => [d.id, { ...d.data(), id: d.id }]));
     if (!all.size) return;
     player.disconnect();
     const top = el("button", { type: "button", textContent: "+ Create",
       onclick: () => page.querySelector(".empty-state .primary-btn").click() });
     top.style.cssText = "position:fixed;top:12px;right:12px;z-index:2;border:0;border-radius:20px;padding:10px 16px;background:#f59e0b";
-    feed.replaceChildren(top, ...[...all.values()].sort((a, b) => b.createdAt - a.createdAt).map(slide));
+    const sorted = [...all.values()].sort((a, b) => b.createdAt - a.createdAt);
+    let savedOnly = false;
+    const filter = el("button", { type: "button", textContent: "Saved" });
+    filter.style.cssText = "position:fixed;top:12px;left:12px;z-index:2;border:0;border-radius:20px;padding:10px 16px;background:#fff5e6";
+    const show = list => { player.disconnect(); feed.replaceChildren(top, filter, ...list.map(slide)); };
+    filter.onclick = async () => {
+      try {
+        let list = sorted;
+        if (!savedOnly) {
+          const marks = await Promise.all(sorted.map(r => getDoc(mineIn(r, "saves"))));
+          list = sorted.filter((r, i) => marks[i].exists());
+          if (!list.length) return alert("No saved reels yet.");
+        }
+        savedOnly = !savedOnly;
+        filter.textContent = savedOnly ? "All reels" : "Saved";
+        show(list);
+      } catch (error) { oops(error); }
+    };
+    show(sorted);
     feed.style.bottom = document.querySelector(".bottom-nav").offsetHeight + "px";
     feed.style.display = "block";
   } catch (error) { console.warn("Reels:", error); }
