@@ -24,7 +24,7 @@ function paint() {
     b.textContent = "🟢 " + f.name;
     return b;
   }));
-  strip.style.display = online.length ? "flex" : "none";
+  strip.style.display = "none";
 }
 
 onAuthStateChanged(auth, user => {
