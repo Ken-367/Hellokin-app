@@ -90,10 +90,17 @@ share.onclick = async () => {
   share.disabled = true;
   try {
     const profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
-    await addDoc(collection(db, "reels"), {
+    const made = await addDoc(collection(db, "reels"), {
       uid: user.uid, username: profile.username || "Hellokin Member", photoURL: profile.photoURL || "",
       videoURL: await upload(file), caption: caption.value.trim(), audience: who.value, createdAt: Date.now()
     });
+    if (who.value === "public") {
+      const r = (await getDoc(made)).data();
+      await addDoc(collection(db, "posts"), {
+        uid: r.uid, username: r.username, photoURL: r.photoURL, text: r.caption,
+        mediaType: "video", mediaURL: r.videoURL, musicURL: "", musicName: "", createdAt: r.createdAt
+      }).catch(e => console.warn("Feed copy failed:", e));
+    }
     input.value = caption.value = "";
     status.textContent = "Reel shared. Open Reels to watch it.";
   } catch (error) {
