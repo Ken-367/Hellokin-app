@@ -147,39 +147,89 @@ async function comments(reel, done) {
   show().catch(oops);
 }
 
+Object.assign(I, {
+  heart: "M12 21C5 16 3 12 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3.5-2 7.5-9 12.5",
+  comment: "M21 12a8 8 0 0 1-12 7l-6 2 2-5a8 8 0 1 1 16-4", share: "M14 4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 4-11 11-12z",
+  save: "M6 3h12v18l-6-4-6 4z", more: "M5 12h.01M12 12h.01M19 12h.01",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5", camera: "M3 8h4l2-3h6l2 3h4v12H3zM12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8"
+});
+const plain = "border:0;background:none;color:#fff;font:inherit;text-shadow:0 1px 4px #000";
+const look = (button, icon, label, color = "#fff") => { button.innerHTML = ico(I[icon]) + "<br><small></small>"; button.querySelector("small").textContent = label; button.style.color = color; };
+let following = new Set(), everything = [];
+
+async function toggleFollow(uid) {
+  const ref = doc(db, "follows", auth.currentUser.uid, "list", uid);
+  try {
+    if (following.has(uid)) { await deleteDoc(ref); following.delete(uid); }
+    else { await setDoc(ref, { createdAt: Date.now() }); following.add(uid); }
+    feed.querySelectorAll(`[data-follow="${uid}"]`).forEach(b => { b.textContent = following.has(uid) ? "Following" : "Follow"; });
+  } catch (error) { oops(error); }
+}
+
+function more(reel, box, url) {
+  const menu = el("div", { onclick: () => menu.remove() });
+  menu.style.cssText = "position:fixed;inset:0;z-index:100000;background:#0008;display:flex;flex-direction:column;justify-content:flex-end";
+  const item = (label, run) => menu.append(el("button", { type: "button", textContent: label, onclick: run, style: "border:0;padding:16px;background:#29231b;color:#fff5e6;font:inherit" }));
+  item("Copy link", () => navigator.clipboard.writeText(url).then(() => alert("Link copied.")));
+  item("Show saved reels", async () => {
+    try {
+      const marks = await Promise.all(everything.map(r => getDoc(mineIn(r, "saves"))));
+      const list = everything.filter((r, i) => marks[i].exists());
+      list.length ? show(list) : alert("No saved reels yet.");
+    } catch (error) { oops(error); }
+  });
+  if (reel.uid === auth.currentUser.uid) item("Delete my reel", async () => {
+    if (!confirm("Delete this reel?")) return;
+    try { await deleteDoc(doc(db, "reels", reel.id)); everything = everything.filter(r => r.id !== reel.id); box.remove(); }
+    catch (error) { oops(error); }
+  });
+  else item("Report", async () => {
+    const reason = prompt("What is wrong with this reel?");
+    if (!reason) return;
+    try {
+      await addDoc(collection(db, "reports"), { uid: auth.currentUser.uid, reelId: reel.id, reason: reason.slice(0, 500), createdAt: Date.now() });
+      alert("Report sent.");
+    } catch (error) { oops(error); }
+  });
+  item("Cancel", () => {});
+  document.body.append(menu);
+}
+
 // Buttons on the right side of a reel
-function rail(reel, share) {
+function rail(reel, share, box, url) {
   const bar = el("div");
-  bar.style.cssText = "position:absolute;right:10px;bottom:20px;display:flex;flex-direction:column;gap:12px";
-  const make = (label, run) => {
-    const b = el("button", { type: "button", textContent: label, onclick: run });
-    b.style.cssText = "border:0;border-radius:20px;padding:10px 12px;background:#0008;color:#fff;font:inherit";
+  bar.style.cssText = "position:absolute;right:6px;bottom:20px;display:flex;flex-direction:column;gap:10px";
+  const make = (icon, label, run) => {
+    const b = el("button", { type: "button", onclick: run });
+    b.style.cssText = plain;
+    look(b, icon, label);
     bar.append(b);
     return b;
   };
   let liked = false, saved = false, likes = 0;
   const paint = () => {
-    like.textContent = (liked ? "❤️ " : "🤍 ") + likes;
-    save.textContent = saved ? "🔖 Saved" : "🔖 Save";
+    look(like, "heart", likes || "Like", liked ? "#f43f5e" : "#fff");
+    look(save, "save", saved ? "Saved" : "Save", saved ? "#f59e0b" : "#fff");
   };
   const toggle = async (group, on) => on ? deleteDoc(mineIn(reel, group))
     : setDoc(mineIn(reel, group), { createdAt: Date.now() });
-  const like = make("🤍", async () => {
+  const like = make("heart", "Like", async () => {
     like.disabled = true;
     try { await toggle("likes", liked); liked = !liked; likes += liked ? 1 : -1; paint(); } catch (e) { oops(e); }
     like.disabled = false;
   });
-  const talk = make("💬", () => comments(reel, refresh));
-  const save = make("🔖 Save", async () => {
+  const talk = make("comment", "Comment", () => comments(reel, refresh));
+  make("share", "Share", share);
+  const save = make("save", "Save", async () => {
     try { await toggle("saves", saved); saved = !saved; paint(); } catch (e) { oops(e); }
   });
-  make("↗ Share", share);
+  make("more", "More", () => more(reel, box, url));
   async function refresh() {
     try {
       const [a, b, n, m] = await Promise.all([getDoc(mineIn(reel, "likes")), getDoc(mineIn(reel, "saves")),
         count(reel, "likes"), count(reel, "comments")]);
       liked = a.exists(); saved = b.exists(); likes = n;
-      talk.textContent = "💬 " + m;
+      look(talk, "comment", m || "Comment");
       paint();
     } catch (error) { console.warn("Reel counts:", error); }
   }
@@ -193,15 +243,51 @@ function slide(reel) {
   video.style.cssText = "width:100%;height:100%;object-fit:contain";
   video.onclick = () => { muted = !muted; feed.querySelectorAll("video").forEach(v => { v.muted = muted; }); };
   video.onplay = () => { video.muted = muted; };
-  const info = el("div", { textContent: "@" + reel.username + "\n" + reel.caption });
+  const info = el("div");
   info.style.cssText = "position:absolute;left:14px;right:80px;bottom:16px;white-space:pre-wrap;text-shadow:0 1px 4px #000";
+  const person = el("div", { style: "display:flex;align-items:center;gap:8px;margin-bottom:6px" });
+  const face = reel.photoURL ? el("img", { src: reel.photoURL, alt: "" }) : el("span", { textContent: (reel.username || "?")[0].toUpperCase() });
+  face.style.cssText = "width:36px;height:36px;border-radius:50%;object-fit:cover;background:#f59e0b;display:grid;place-items:center";
+  person.append(face, el("b", { textContent: reel.username }));
+  if (reel.uid !== auth.currentUser.uid) {
+    const follow = el("button", { type: "button", textContent: following.has(reel.uid) ? "Following" : "Follow", onclick: () => toggleFollow(reel.uid) });
+    follow.dataset.follow = reel.uid;
+    follow.style.cssText = plain + ";border:1px solid #fff;border-radius:14px;padding:2px 12px";
+    person.append(follow);
+  }
+  info.append(person, el("div", { textContent: reel.caption }), el("small", { textContent: "♪ Original sound" }));
+  const url = reel.videoURL;
   const actions = rail(reel, () => navigator.share
-    ? navigator.share({ url: reel.videoURL }).catch(() => {})
-    : navigator.clipboard.writeText(reel.videoURL).then(() => alert("Link copied.")));
+    ? navigator.share({ url }).catch(() => {})
+    : navigator.clipboard.writeText(url).then(() => alert("Link copied.")), box, url);
   video.addEventListener("play", actions.refresh, { once: true });
   box.append(video, info, actions.bar);
   player.observe(video);
   return box;
+}
+
+const header = el("div");
+header.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;color:#fff;text-shadow:0 1px 4px #000";
+const tab = (label, run) => el("button", { type: "button", textContent: label, onclick: run, style: plain });
+const pick = (button, list, empty) => {
+  if (!list.length) return alert(empty);
+  [forYou, followTab].forEach(b => { b.style.borderBottom = b === button ? "2px solid #f59e0b" : "0"; });
+  show(list);
+};
+const followTab = tab("Following", () => pick(followTab, everything.filter(r => following.has(r.uid)), "Follow someone to see their reels here."));
+const forYou = tab("For you", () => pick(forYou, everything, "No reels yet."));
+forYou.style.borderBottom = "2px solid #f59e0b";
+const round = (icon, label, run) => { const b = el("button", { type: "button", ariaLabel: label, onclick: run, style: plain }); b.innerHTML = ico(I[icon]); return b; };
+header.append(el("b", { textContent: "Reels", style: "flex:1;font-size:20px" }), followTab, forYou,
+  round("search", "Search reels", () => {
+    const term = (prompt("Search name or #hashtag") || "").trim().toLowerCase();
+    if (term) pick(null, everything.filter(r => (r.username + " " + r.caption).toLowerCase().includes(term)), "Nothing found.");
+  }),
+  round("camera", "Create a Reel", () => page.querySelector(".empty-state .primary-btn").click()));
+function show(list) {
+  player.disconnect();
+  feed.replaceChildren(header, ...list.map(slide));
+  feed.scrollTop = 0;
 }
 
 async function load() {
@@ -218,29 +304,12 @@ async function load() {
     ]);
     const all = new Map(found.flatMap(s => s.docs).map(d => [d.id, { ...d.data(), id: d.id }]));
     if (!all.size) return;
-    player.disconnect();
-    const top = el("button", { type: "button", textContent: "+ Create",
-      onclick: () => page.querySelector(".empty-state .primary-btn").click() });
-    top.style.cssText = "position:fixed;top:12px;right:12px;z-index:2;border:0;border-radius:20px;padding:10px 16px;background:#f59e0b";
-    const sorted = [...all.values()].sort((a, b) => b.createdAt - a.createdAt);
-    let savedOnly = false;
-    const filter = el("button", { type: "button", textContent: "Saved" });
-    filter.style.cssText = "position:fixed;top:12px;left:12px;z-index:2;border:0;border-radius:20px;padding:10px 16px;background:#fff5e6";
-    const show = list => { player.disconnect(); feed.replaceChildren(top, filter, ...list.map(slide)); };
-    filter.onclick = async () => {
-      try {
-        let list = sorted;
-        if (!savedOnly) {
-          const marks = await Promise.all(sorted.map(r => getDoc(mineIn(r, "saves"))));
-          list = sorted.filter((r, i) => marks[i].exists());
-          if (!list.length) return alert("No saved reels yet.");
-        }
-        savedOnly = !savedOnly;
-        filter.textContent = savedOnly ? "All reels" : "Saved";
-        show(list);
-      } catch (error) { oops(error); }
-    };
-    show(sorted);
+    everything = [...all.values()].sort((a, b) => b.createdAt - a.createdAt);
+    following = await getDocs(collection(db, "follows", me, "list"))
+      .then(s => new Set(s.docs.map(d => d.id)), () => new Set());
+    forYou.style.borderBottom = "2px solid #f59e0b";
+    followTab.style.borderBottom = "0";
+    show(everything);
     feed.style.bottom = document.querySelector(".bottom-nav").offsetHeight + "px";
     feed.style.display = "block";
   } catch (error) { console.warn("Reels:", error); }
