@@ -105,3 +105,26 @@ function composer(pageId, textBox, media, reel) {
 }
 composer("createPostPage", document.getElementById("postText"), document.getElementById("postMedia"), false);
 
+
+// Facebook-style composer
+const postBox = document.getElementById("postText");
+if (postBox) {
+  document.head.append(el("style", { textContent: `
+  .pc-who{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .pc-who img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+  #createPostPage textarea{border:0;background:transparent;color:inherit;font-size:20px;min-height:160px}
+  #createPostPage input[type=file]::file-selector-button{padding:12px 16px;border:0;border-radius:12px;background:#f2a93b;color:#211703}
+  #createPostPage .primary-btn{width:100%;margin-top:10px}` }));
+  postBox.placeholder = "What's on your mind?";
+  const who = el("div", { className: "pc-who" });
+  const face = el("img", { src: "assets/default-avatar.svg", alt: "" });
+  const name = el("strong");
+  who.append(face, name);
+  postBox.before(who);
+  onAuthStateChanged(auth, async user => {
+    if (!user) return;
+    const profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
+    name.textContent = profile.displayName || profile.username || "Hellokin Member";
+    face.src = profile.photoURL || user.photoURL || "assets/default-avatar.svg";
+  });
+}
