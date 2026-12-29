@@ -52,3 +52,14 @@ const back = button(icon("m12 19-7-7 7-7M19 12H5"), "Back", () => go("home"));
 back.style.cssText = "background:none;border:0;color:inherit;padding:6px 6px 6px 0";
 sub.append(back, "Conversations");
 top.after(sub);
+
+// Amber look (C)
+document.head.insertAdjacentHTML("beforeend", `<style>
+body:has(${open}){background:#17140f!important}
+#hkChatListView{color:#f5efe3}
+#hkChatListView .wh-top{background:#f2a93b;color:#211703;margin:0 calc(50% - 50vw) 12px;padding:12px 16px}
+#hkChatListView .wh-top b{color:inherit}
+</style>`);
+top.querySelector("span").textContent = "Chats";
+top.prepend(back);
+sub.remove();
