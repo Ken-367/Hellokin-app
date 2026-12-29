@@ -323,3 +323,10 @@ new MutationObserver(() => {
   else feed.querySelectorAll("video").forEach(v => v.pause());
 }).observe(page, { attributes: true, attributeFilter: ["class"] });
 document.addEventListener("visibilitychange", () => { if (document.hidden) feed.querySelectorAll("video").forEach(v => v.pause()); });
+
+// Double-tap a reel to like it
+feed.addEventListener("dblclick", event => {
+  const video = event.target.closest("video");
+  const like = video?.parentElement.lastElementChild.firstElementChild;
+  if (like && like.style.color !== "rgb(244, 63, 94)") like.click();
+});
