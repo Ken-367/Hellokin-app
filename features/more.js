@@ -126,7 +126,7 @@ async function groupList() {
   const found = await getDocs(query(collection(db, "groups"), where("members", "array-contains", auth.currentUser.uid)));
   found.forEach(d => body.append(btn(d.data().name, () => { box.remove(); openGroup(d.id, d.data().name); })));
 }
-$("hkChatListView").prepend(btn("Groups", () => groupList().catch(oops)));
+document.querySelector(".cp-bar").append(btn("Groups", () => groupList().catch(oops)));
 
 // Take over the two menu items
 document.addEventListener("click", event => {
