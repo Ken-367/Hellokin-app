@@ -45,3 +45,10 @@ tabs.className = "wh-tabs";
    () => alert("Call history is not ready yet. Open a chat to call.")]
 ].forEach(([name, d, run], i) => tabs.append(button(icon(d) + name, name, run, i ? "" : "on")));
 view.append(fresh, tabs);
+const sub = document.createElement("div");
+sub.className = "wh-sub";
+sub.style.cssText = "display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:20px;font-weight:700";
+const back = button(icon("m12 19-7-7 7-7M19 12H5"), "Back", () => go("home"));
+back.style.cssText = "background:none;border:0;color:inherit;padding:6px 6px 6px 0";
+sub.append(back, "Conversations");
+top.after(sub);
