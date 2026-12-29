@@ -133,3 +133,16 @@ document.addEventListener("click", event => {
   event.stopImmediatePropagation();
   start(b.ariaLabel === "Video call");
 }, true);
+
+// Mute and camera buttons
+const connectBase = connect;
+connect = async function (c) {
+  await connectBase(c);
+  if (call !== c) return;
+  const toggle = (track, on, off) => track && button(on, "#3b4a54", e => {
+    track.enabled = !track.enabled;
+    e.target.textContent = track.enabled ? on : off;
+  });
+  toggle(c.stream.getAudioTracks()[0], "Mute", "Unmute");
+  toggle(c.stream.getVideoTracks()[0], "Camera off", "Camera on");
+};
