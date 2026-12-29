@@ -374,3 +374,17 @@ export function initChat({
     );
   });
 }
+
+// Amber look (C)
+document.head.insertAdjacentHTML("beforeend", `<style>
+#hkChatConversationView{background:#17140f!important;color:#f5efe3}
+#hkChatConversationView > :has(#hkChatActiveName){background:#f2a93b!important;color:#211703!important}
+#hkChatConversationView > :has(#hkChatActiveName) :is(button,strong,span,small,h2,h3){color:#211703!important}
+#hkChatMessages{background:#17140f!important}
+#hkChatMessages .hk-chat-bubble{border-radius:22px!important;border:0!important}
+#hkChatMessages .hk-chat-bubble.own{background:#f2a93b!important;color:#211703!important}
+#hkChatMessages .hk-chat-bubble.theirs{background:#2b261e!important;color:#f5efe3!important}
+#hkChatMessages .hk-chat-bubble :is(p,time){color:inherit!important}
+#hkChatMessageInput{background:#2b261e!important;color:#f5efe3!important;border:0!important;border-radius:24px!important}
+#hkChatSendButton{background:#f2a93b!important;color:#211703!important;border-radius:24px!important}
+</style>`);
