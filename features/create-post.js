@@ -104,34 +104,4 @@ function composer(pageId, textBox, media, reel) {
   };
 }
 composer("createPostPage", document.getElementById("postText"), document.getElementById("postMedia"), false);
-composer("createReelPage", document.querySelector("#createReelPage textarea"), document.getElementById("reelMedia"), true);
 
-// Reels feed: swipe up for the next video
-const page = document.getElementById("reelsPage");
-const feed = el("div", { className: "reels", hidden: true });
-page?.append(feed);
-const watcher = new IntersectionObserver(entries => entries.forEach(({ target, intersectionRatio }) => {
-  if (intersectionRatio >= 0.7) target.play().catch(() => {});
-  else target.pause();
-}), { threshold: [0, 0.7] });
-let stop;
-onAuthStateChanged(auth, user => {
-  stop?.();
-  feed.replaceChildren();
-  if (!user || !page) return;
-  stop = onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(100)), snapshot => {
-    const videos = snapshot.docs.map(d => d.data()).filter(p => p.mediaType === "video" && /^https:/.test(p.mediaURL));
-    watcher.disconnect();
-    feed.replaceChildren(...videos.map(post => {
-      const box = el("div", { className: "reel" });
-      const video = el("video", { src: post.mediaURL, loop: true, playsInline: true, muted: true, preload: "metadata" });
-      video.onclick = () => video.muted = !video.muted;
-      box.append(video, el("p", { textContent: "@" + post.username + (post.text ? " · " + post.text : "") + " · tap for sound" }));
-      watcher.observe(video);
-      return box;
-    }));
-    feed.hidden = !videos.length;
-    const empty = page.querySelector(".empty-state");
-    if (empty) empty.hidden = !!videos.length;
-  }, error => console.warn("Reels", error.message));
-});
