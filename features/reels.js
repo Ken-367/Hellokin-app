@@ -330,3 +330,25 @@ feed.addEventListener("dblclick", event => {
   const like = video?.parentElement.lastElementChild.firstElementChild;
   if (like && like.style.color !== "rgb(244, 63, 94)") like.click();
 });
+
+// Full-screen create card
+document.head.append(el("style", { textContent: `
+#createReelPage.active{position:fixed!important;top:0;left:0;right:0;bottom:var(--hk-nav,70px);z-index:60;margin:0!important;max-width:none!important;border-radius:0!important;overflow-y:auto}` }));
+create.style.setProperty("--hk-nav", (document.querySelector(".bottom-nav")?.offsetHeight || 70) + "px");
+
+// Amber Pour upload screen
+const pour = el("div", { role: "status" });
+pour.style.cssText = "position:fixed;inset:0;z-index:100002;background:#17140f;display:grid;place-items:center";
+const fill = el("div");
+fill.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:0;background:#f2a93b;border-radius:40% 40% 0 0/30px 30px 0 0;transition:height .4s";
+const words = el("b");
+words.style.cssText = "position:relative;background:#17140f;color:#f5efe3;padding:14px 24px;border-radius:30px;font-size:18px";
+pour.append(fill, words);
+new MutationObserver(() => {
+  const found = status.textContent.match(/^Uploading (\d+)%/);
+  if (!found) return pour.remove();
+  const done = Number(found[1]);
+  fill.style.height = done + "%";
+  words.textContent = done < 40 ? "Lighting it up" : done < 80 ? "Glowing brighter" : done < 100 ? "Almost with your people" : "Finishing touches";
+  if (!pour.isConnected) document.body.append(pour);
+}).observe(status, { childList: true });
