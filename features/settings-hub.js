@@ -92,3 +92,19 @@ if (list) {
     });
   });
 }
+
+// Search box and card rows
+if (list) {
+  document.head.append(el("style", { textContent: `
+  #settingsPage .settings-list button{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 6px;padding:16px;border:0;border-radius:16px;background:#8881;color:inherit;font:inherit;text-align:left}
+  #settingsPage .settings-list button b{margin-left:auto}
+  #settingsPage .settings-list [hidden]{display:none!important}` }));
+  const search = el("input", { type: "search", placeholder: "Search settings" });
+  search.style.cssText = "width:100%;box-sizing:border-box;padding:14px 18px;border:0;border-radius:24px;background:#8882;color:inherit;font:inherit";
+  list.prepend(search);
+  search.oninput = () => {
+    const term = search.value.trim().toLowerCase();
+    list.querySelectorAll(":scope > button").forEach(b => { b.hidden = !b.textContent.toLowerCase().includes(term); });
+    list.querySelectorAll(":scope > h3, :scope > p").forEach(n => { n.hidden = !!term; });
+  };
+}
