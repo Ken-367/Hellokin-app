@@ -63,3 +63,23 @@ body:has(${open}){background:#17140f!important}
 top.querySelector("span").textContent = "Chats";
 top.prepend(back);
 sub.remove();
+
+// Three-dot menu
+document.head.insertAdjacentHTML("beforeend", `<style>
+#hkChatListView .wh-top{position:relative}
+#hkWhMenu{position:absolute;right:8px;top:52px;z-index:30;min-width:190px;padding:8px 0;border-radius:14px;background:#2b261e;box-shadow:0 8px 24px #0008}
+#hkWhMenu:not([hidden]){display:grid}
+#hkWhMenu button{color:#f5efe3;font-size:16px;font-weight:400;text-align:left;padding:12px 18px}
+</style>`);
+const menu = document.createElement("div");
+menu.id = "hkWhMenu";
+menu.hidden = true;
+menu.append(
+  button("New chat", "New chat", () => fresh.click()),
+  button("Groups", "Groups", () => [...document.querySelectorAll(".cp-bar button")].find(b => b.textContent === "Groups")?.click()),
+  button("Settings", "Settings", () => go("settings")));
+const dots = top.querySelector('[aria-label="Settings"]');
+dots.ariaLabel = "Menu";
+dots.onclick = event => { event.stopPropagation(); menu.hidden = !menu.hidden; };
+top.append(menu);
+document.addEventListener("click", () => { menu.hidden = true; });
