@@ -16,29 +16,52 @@ const gold = css + ";background:#f59e0b;color:#1c1712;font-weight:700";
 const input = document.getElementById("reelMedia");
 input.hidden = true;
 [...create.children].forEach(n => { if (!n.matches("button, h1, input")) n.hidden = true; });
-const preview = el("video", { controls: true, playsInline: true, hidden: true });
-preview.style.cssText = "width:100%;max-height:50vh;border-radius:16px;background:#000";
+const ico = d => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="${d}"/></svg>`;
+const I = {
+  public: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  friends: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M18 15a7 7 0 0 1 4 6",
+  onlyMe: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  clap: "M3 9h18v12H3zM3 9l1-5 16 2-1 3M9 5l2 4M15 6l2 3M10 12l5 3-5 3z",
+  video: "M3 6h12v12H3zM15 10l6-3v10l-6-3", image: "M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M8 8h.01"
+};
+const choices = what => [["public", "Public", "Everyone can see this " + what], ["friends", "Friends", "Only your friends"], ["onlyMe", "Only Me", "Just for you"]]
+  .map(([v, t, a]) => `<label style="display:flex;align-items:center;gap:14px;padding:12px 4px">${ico(I[v])}<span style="flex:1"><b>${t}</b><br><small style="opacity:.7">${a}</small></span><input type="radio" name="who-${what}" value="${v}" ${v === "public" ? "checked" : ""} style="width:22px;height:22px;flex:none;accent-color:#f59e0b"></label>`).join("");
+create.style.cssText = "background:#0f0f0f;color:#fff;padding:16px;border-radius:20px";
+const preview = el("video", { playsInline: true, muted: true, controls: true });
+preview.style.cssText = "width:110px;height:150px;object-fit:cover;border-radius:12px;background:#000;flex:none";
 const choose = record => {
   record ? input.setAttribute("capture", "environment") : input.removeAttribute("capture");
   input.click();
 };
-const caption = el("textarea", { placeholder: "Caption and #hashtags", maxLength: 500, rows: 2 });
-const who = el("select");
-[["public", "Public"], ["friends", "Friends"], ["onlyMe", "Only me"]].forEach(([v, t]) => who.append(new Option(t, v)));
-caption.style.cssText = who.style.cssText = css;
-const share = el("button", { type: "button", textContent: "Share Reel", disabled: true });
+const big = (label, icon, run, look) => {
+  const b = el("button", { type: "button", onclick: run, style: look + ";display:flex;justify-content:center;align-items:center;gap:10px" });
+  b.innerHTML = ico(I[icon]) + label;
+  return b;
+};
+const card = el("div", { style: "text-align:center;padding:40px 8px" });
+card.innerHTML = `<div style="width:120px;height:120px;margin:auto;border:2px solid #555;border-radius:50%;display:grid;place-items:center">${ico(I.clap)}</div><h2>Create Your Reel</h2><p style="opacity:.7">Record a video or<br>choose from gallery</p>`;
+card.append(big("Record Video", "video", () => choose(true), gold),
+  big("Upload Video", "image", () => choose(false), css + ";background:transparent;color:#fff;border:2px solid #f59e0b"));
+const settings = el("div", { hidden: true });
+const caption = el("textarea", { placeholder: "Add a caption (optional)...", maxLength: 500, rows: 4 });
+caption.style.cssText = "flex:1;min-width:0;background:transparent;color:#fff;border:0;font:inherit";
+const top = el("div", { style: "display:flex;gap:12px" });
+top.append(preview, caption);
+const list = el("div");
+list.innerHTML = "<p><b>Audience</b></p>" + choices("reel");
+const who = { get value() { return list.querySelector("input:checked").value; } };
+const share = el("button", { type: "button", textContent: "Share Reel", disabled: true, style: gold });
 const status = el("p");
-create.append(
-  el("button", { type: "button", textContent: "Record video", onclick: () => choose(true), style: gold }),
-  el("button", { type: "button", textContent: "Upload video", onclick: () => choose(false), style: css }),
-  preview, caption, who, share, status);
-share.style.cssText = gold;
+const step = picked => { card.hidden = picked; settings.hidden = !picked; };
+settings.append(el("button", { type: "button", textContent: "‹ Reel Settings", onclick: () => step(false),
+  style: "background:none;border:0;color:#fff;font:inherit;font-weight:700;padding:8px 0 14px" }), top, list, share, status);
+create.append(card, settings);
 input.addEventListener("change", () => {
   const file = input.files[0];
   if (!file) return;
   URL.revokeObjectURL(preview.src);
   preview.src = URL.createObjectURL(file);
-  preview.hidden = false;
+  step(true);
   share.disabled = false;
   status.textContent = "";
 });
@@ -72,7 +95,6 @@ share.onclick = async () => {
       videoURL: await upload(file), caption: caption.value.trim(), audience: who.value, createdAt: Date.now()
     });
     input.value = caption.value = "";
-    preview.hidden = true;
     status.textContent = "Reel shared. Open Reels to watch it.";
   } catch (error) {
     status.textContent = error.message;

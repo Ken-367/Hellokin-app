@@ -115,6 +115,16 @@ async function publish(file, song, caption, audience, overlays = [], progress) {
   await addDoc(collection(db, "stories"), story);
 }
 
+const ico = d => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="${d}"/></svg>`;
+const I = {
+  public: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  friends: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M18 15a7 7 0 0 1 4 6",
+  onlyMe: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  clap: "M3 9h18v12H3zM3 9l1-5 16 2-1 3M9 5l2 4M15 6l2 3M10 12l5 3-5 3z",
+  video: "M3 6h12v12H3zM15 10l6-3v10l-6-3", image: "M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M8 8h.01"
+};
+const choices = what => [["public", "Public", "Everyone can see this " + what], ["friends", "Friends", "Only your friends"], ["onlyMe", "Only Me", "Just for you"]]
+  .map(([v, t, a]) => `<label style="display:flex;align-items:center;gap:14px;padding:12px 4px">${ico(I[v])}<span style="flex:1"><b>${t}</b><br><small style="opacity:.7">${a}</small></span><input type="radio" name="who-${what}" value="${v}" ${v === "public" ? "checked" : ""} style="width:22px;height:22px;flex:none;accent-color:#f59e0b"></label>`).join("");
 // Audience screen. getStories returns a list of { file, song, overlays }
 function audience(getStories, caption) {
   const mine = screen;
@@ -122,20 +132,18 @@ function audience(getStories, caption) {
   page.style.cssText = "position:absolute;inset:0;background:#14181c;display:flex;flex-direction:column;gap:12px;padding:16px;overflow-y:auto";
   let saved = "public", posted = 0, list;
   try { saved = localStorage.getItem("hkAudience") || "public"; } catch {}
-  const back = el("button", { textContent: "← Back", onclick: () => page.remove() });
-  page.append(back, el("h2", { textContent: "Story audience" }));
-  [["public", "Public", "Everyone can see this story"], ["friends", "Friends", "Only your friends"], ["onlyMe", "Only me", "Just for you"]]
-    .forEach(([value, title, about]) => {
-      const row = el("label");
-      row.style.cssText = "display:flex;gap:12px;padding:12px;background:#2a2f33;border-radius:16px";
-      const radio = el("input", { type: "radio", name: "who", value, checked: value === saved });
-      radio.style.flex = "none";
-      const text = el("span", { textContent: title + " · " + about });
-      row.append(radio, text);
-      page.append(row);
-    });
-  const status = el("p", { textContent: "Your story disappears after 24 hours." });
-  const post = el("button", { className: "send", textContent: "Post story" });
+  page.style.background = "#0f0f0f";
+  const back = el("button", { textContent: "‹ Story Audience", onclick: () => page.remove() });
+  back.style.cssText = "align-self:flex-start;background:none;border:0;color:#fff;font:inherit;font-weight:700";
+  const rows = el("div");
+  rows.innerHTML = choices("story");
+  const keep = rows.querySelector(`input[value="${saved}"]`);
+  if (keep) keep.checked = true;
+  page.append(back, rows);
+  const status = el("p", { textContent: "🕒 Expires in 24 hours" });
+  status.style.cssText = "border-top:1px solid #333;padding-top:14px";
+  const post = el("button", { className: "send", textContent: "Post Story" });
+  post.style.cssText = "width:100%;background:#f59e0b;color:#1c1712;border:0;border-radius:24px;padding:14px;font:inherit;font-weight:700";
   post.onclick = async () => {
     post.disabled = back.disabled = true;
     const who = page.querySelector("input:checked").value;
@@ -172,26 +180,32 @@ function footer(getStory, hasCaption) {
 }
 // Grid for several photos or videos
 function selection(files) {
-  if (files.length === 1) return preview(files[0]);
-  let chosen = files.slice(0, 10);
+    let chosen = files.slice(0, 10);
   show('<div style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:150px;gap:4px;padding:4px"></div>');
   const grid = screen.children[1], bar = el("div", { className: "bar" });
   const count = el("span"), next = el("button", { className: "send", textContent: "Next" });
+  next.style.cssText = "margin-left:auto;background:#f59e0b;color:#1c1712;border:0;border-radius:24px;padding:12px 32px;font:inherit;font-weight:700";
+  const title = el("strong", { textContent: "Create Story" });
+  title.style.cssText = "text-align:center;padding:6px;color:#fff";
+  grid.before(title);
+  const add = el("button", { type: "button", onclick: () => pick("image/*,video/*", more => { chosen = chosen.concat(more).slice(0, 10); draw(); }, true) });
+  add.innerHTML = ico(I.image) + "<br>Gallery";
+  add.style.cssText = "background:#222;color:#fff;border:0;border-radius:8px";
   const draw = () => {
     count.textContent = chosen.length + " selected";
     next.disabled = !chosen.length;
-    grid.replaceChildren(...chosen.map(file => {
+    grid.replaceChildren(add, ...chosen.map(file => {
       const cell = el("div");
       cell.style.cssText = "position:relative;min-height:0";
       const media = el(file.type.startsWith("video/") ? "video" : "img", { src: url(file), muted: true });
-      media.style.cssText = "width:100%;height:100%;object-fit:cover";
+      media.style.cssText = "width:100%;height:100%;object-fit:cover;border:2px solid #f59e0b;border-radius:8px";
       const remove = el("button", { textContent: "✕", onclick: () => { chosen = chosen.filter(f => f !== file); draw(); } });
       remove.style.cssText = "position:absolute;top:4px;right:4px;padding:4px 10px";
       cell.append(media, remove);
       return cell;
     }));
   };
-  next.onclick = () => audience(async () => chosen.map(file => ({ file })), "");
+  next.onclick = () => chosen.length === 1 ? preview(chosen[0]) : audience(async () => chosen.map(file => ({ file })), "");
   bar.append(count, next);
   screen.append(bar);
   draw();
