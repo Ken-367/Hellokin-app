@@ -101,7 +101,6 @@ if (list) {
   #settingsPage .settings-list [hidden]{display:none!important}` }));
   const search = el("input", { type: "search", placeholder: "Search settings" });
   search.style.cssText = "width:100%;box-sizing:border-box;padding:14px 18px;border:0;border-radius:24px;background:#8882;color:inherit;font:inherit";
-  list.prepend(search);
   search.oninput = () => {
     const term = search.value.trim().toLowerCase();
     list.querySelectorAll(":scope > button").forEach(b => { b.hidden = !b.textContent.toLowerCase().includes(term); });

@@ -359,3 +359,8 @@ new MutationObserver(() => {
   words.textContent = done < 40 ? "Lighting it up" : done < 80 ? "Glowing brighter" : done < 100 ? "Almost with your people" : "Finishing touches";
   if (!pour.isConnected) document.body.append(pour);
 }).observe(status, { childList: true });
+
+// Never play a reel when Reels is not open
+document.addEventListener("play", e => {
+  if (e.target.closest?.("#reelsPage") && !page.classList.contains("active")) e.target.pause();
+}, true);
