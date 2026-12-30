@@ -364,3 +364,8 @@ new MutationObserver(() => {
 document.addEventListener("play", e => {
   if (e.target.closest?.("#reelsPage") && !page.classList.contains("active")) e.target.pause();
 }, true);
+
+// Never play a reel when Reels is not open
+document.addEventListener("play", e => {
+  if (e.target.closest?.("#reelsPage") && !page.classList.contains("active")) e.target.pause();
+}, true);
