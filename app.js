@@ -2150,3 +2150,23 @@ $("saveTheme").addEventListener("click", () => {
 });
 
 
+
+// Forgot password and privacy link
+import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+{
+  const forgot = document.createElement("button");
+  forgot.type = "button";
+  forgot.textContent = "Forgot password?";
+  forgot.style.cssText = "background:none;border:0;color:inherit;font:inherit;text-decoration:underline;padding:8px 0";
+  forgot.onclick = async () => {
+    const email = document.querySelector('input[type="email"]').value.trim();
+    if (!email) return alert("Type your email first.");
+    try {
+      await sendPasswordResetEmail(auth, email);
+      alert("If that email has an account, a reset link is on its way. Check spam too.");
+    } catch { alert("Could not send the link. Check the email and try again."); }
+  };
+  const note = document.createElement("p");
+  note.innerHTML = 'By continuing you accept our <a href="privacy.html" style="color:inherit">Privacy Policy</a>.';
+  document.getElementById("authPassword").after(forgot, note);
+}
