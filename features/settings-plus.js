@@ -139,3 +139,33 @@ onAuthStateChanged(auth, async user => {
   account(user, settings);
   privacy(user, settings);
 });
+
+// Delete account
+import { deleteUser, reauthenticateWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const securityBase = security;
+security = function (user) {
+  securityBase(user);
+  const byPassword = user.providerData.some(p => p.providerId === "password");
+  const [row, pass] = input("Password, to delete your account", "password");
+  const remove = button("Delete my account", async () => {
+    if (byPassword && !pass.value) return "Type your password first.";
+    if (!confirm("Delete your account for good? This cannot be undone.")) return "Cancelled.";
+    if (byPassword) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, pass.value));
+    else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    const mine = async (name, field, op = "==") =>
+      (await getDocs(query(collection(db, name), where(field, op, user.uid)))).docs;
+    await deleteDoc(doc(db, "userSettings", user.uid));
+    for (const [name, field] of [["posts", "uid"], ["stories", "uid"], ["reels", "uid"], ["blocks", "by"], ["usernames", "uid"]])
+      for (const d of await mine(name, field)) await deleteDoc(d.ref);
+    for (const d of await mine("connections", "members", "array-contains"))
+      await deleteDoc(d.ref).catch(async () => {
+        await updateDoc(d.ref, { status: "rejected" });
+        await deleteDoc(d.ref);
+      });
+    await deleteDoc(doc(db, "presence", user.uid));
+    await deleteDoc(doc(db, "users", user.uid));
+    await deleteUser(user);
+    return "Account deleted.";
+  });
+  document.getElementById("securityPage").append(...(byPassword ? [row] : []), remove);
+};
