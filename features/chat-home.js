@@ -103,3 +103,23 @@ document.addEventListener("click", () => { menu.hidden = true; });
     new MutationObserver(paint).observe(document.body, { childList: true, subtree: true });
   }
 }
+
+// Boxed arrow for top-left back and close buttons
+{
+  const svg = document.querySelector('svg[class*="hk-arrow-big-left"]');
+  let waiting = false;
+  const paint = () => {
+    waiting = false;
+    document.querySelectorAll("button:not(.hk-back-button)").forEach(b => {
+      const isBack = /^[←‹✕×]$/.test(b.textContent.trim()) || /^(back|close)/i.test(b.getAttribute("aria-label") || "");
+      const r = b.getBoundingClientRect();
+      if (!isBack || !r.width || r.left > 90 || r.top > 130) return;
+      b.classList.add("hk-back-button");
+      b.style.background = b.style.border = b.style.padding = b.style.borderRadius = "";
+      b.innerHTML = svg.outerHTML;
+    });
+  };
+  if (svg) new MutationObserver(() => {
+    if (!waiting) { waiting = true; setTimeout(paint, 100); }
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+}
