@@ -123,3 +123,17 @@ document.addEventListener("click", () => { menu.hidden = true; });
     if (!waiting) { waiting = true; setTimeout(paint, 100); }
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
 }
+
+// Stronger light theme for Chat and People
+document.head.insertAdjacentHTML("beforeend", `<style>
+html[data-theme="light"] body:has(:is(#chatPage,#peoplePage).active){background:#fff8ec!important}
+html[data-theme="light"] :is(#chatPage#chatPage,#peoplePage#peoplePage),
+html[data-theme="light"] #chatPage#chatPage :is(section,#hkChatListView,#hkChatConversationView,#hkChatMessageForm){background:#fff8ec!important;color:#29231b!important}
+html[data-theme="light"] #chatPage#chatPage #hkChatMessages:not([style*="background"]){background-color:#fff8ec!important}
+html[data-theme="light"] #chatPage#chatPage :is(#hkChatConversations strong,#hkChatConversations small,.cp-bar button:not(.on),.cp-bar input){color:#29231b!important}
+html[data-theme="light"] #peoplePage#peoplePage :is(h1,h2,h3,p,strong,span,button){color:#29231b!important}
+html[data-theme="light"] #peoplePage#peoplePage :is(.people-requests-card,.people-member-card,.people-tabs){background:#fff!important;border:1px solid #f2a93b!important}
+html[data-theme="light"] #peoplePage#peoplePage :is(.people-tabs .active,.people-action-button){background:#f2a93b!important}
+html[data-theme="light"] :is(.topbar,.bottom-nav){background:#fff!important}
+html[data-theme="light"] :is(.topbar,.bottom-nav) :is(span,small,button){color:#29231b}
+</style>`);
