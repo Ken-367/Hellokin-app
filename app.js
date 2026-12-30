@@ -2195,3 +2195,33 @@ import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12
     if (now >= 0) tabs[now + (dx < 0 ? 1 : -1)]?.click();
   }, { passive: true });
 }
+
+// Report a post
+{
+  const base = showPostActionMenu;
+  showPostActionMenu = function (target) {
+    base(target);
+    const user = auth.currentUser;
+    if (!user || user.uid === target.uid) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = '<span aria-hidden="true">⚑</span><span>Report</span>';
+    button.onclick = async event => {
+      event.stopPropagation();
+      closePostActionMenu();
+      const reason = prompt("What is wrong with this post?")?.trim();
+      if (!reason) return;
+      try {
+        await addDoc(collection(db, "reports"), {
+          uid: user.uid, postId: target.id, postUid: target.uid,
+          reason: reason.slice(0, 500), createdAt: Date.now()
+        });
+        alert("Report sent. Thank you.");
+      } catch (error) {
+        console.error("Report failed:", error);
+        alert("Could not send the report.");
+      }
+    };
+    $("postActionButtons").append(button);
+  };
+}
