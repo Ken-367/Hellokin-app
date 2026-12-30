@@ -2170,3 +2170,28 @@ import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12
   note.innerHTML = 'By continuing you accept our <a href="privacy.html" style="color:inherit">Privacy Policy</a>.';
   document.getElementById("authPassword").after(forgot, note);
 }
+
+// Swipe between the bottom tabs
+{
+  let start = null;
+  const skip = el => {
+    if (el.closest("input, textarea, select, #hkChatConversationView")) return true;
+    for (; el && el !== document.body; el = el.parentElement)
+      if (el.scrollWidth > el.clientWidth + 5 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  };
+  document.addEventListener("touchstart", e => {
+    const t = e.touches[0];
+    start = e.touches.length === 1 && e.target.closest(".page.active") && !skip(e.target)
+      ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+    start = null;
+    if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    const tabs = [...document.querySelectorAll(".bottom-nav .nav-item")];
+    const now = tabs.findIndex(t => t.classList.contains("selected"));
+    if (now >= 0) tabs[now + (dx < 0 ? 1 : -1)]?.click();
+  }, { passive: true });
+}
