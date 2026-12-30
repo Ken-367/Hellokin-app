@@ -90,6 +90,7 @@ function composer(pageId, textBox, media, reel) {
         mediaURL: uploaded || "",
         musicURL: "",
         musicName: "",
+        audience: "public",
         createdAt: Date.now()
       });
       textBox.value = media.value = "";

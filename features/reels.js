@@ -105,7 +105,7 @@ share.onclick = async () => {
     if (who.value === "public") {
       const r = (await getDoc(made)).data();
       await addDoc(collection(db, "posts"), {
-        uid: r.uid, username: r.username, photoURL: r.photoURL, text: r.caption,
+        audience: "public", uid: r.uid, username: r.username, photoURL: r.photoURL, text: r.caption,
         mediaType: "video", mediaURL: r.videoURL, musicURL: "", musicName: "", createdAt: r.createdAt
       }).catch(e => console.warn("Feed copy failed:", e));
     }
