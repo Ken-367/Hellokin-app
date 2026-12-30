@@ -92,7 +92,7 @@ share.onclick = async () => {
     const profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
     const made = await addDoc(collection(db, "reels"), {
       uid: user.uid, username: profile.username || "Hellokin Member", photoURL: profile.photoURL || "",
-      videoURL: await upload(file), caption: caption.value.trim(), audience: who.value, createdAt: Date.now()
+      videoURL: reelEdit(await upload(file)), caption: caption.value.trim(), audience: who.value, createdAt: Date.now()
     });
     if (who.value === "public") {
       const r = (await getDoc(made)).data();
@@ -369,3 +369,74 @@ document.addEventListener("play", e => {
 document.addEventListener("play", e => {
   if (e.target.closest?.("#reelsPage") && !page.classList.contains("active")) e.target.pause();
 }, true);
+
+// Reel editor: trim, text, filters
+const cut = { from: 0, to: 0, length: 0, effect: "" };
+const box = (css, props = {}) => { const n = el("div", props); n.style.cssText = css; return n; };
+const editor = box("position:fixed;inset:0;z-index:100001;background:#0f0f0f;color:#fff;display:none;flex-direction:column");
+const pill = (label, run, on) => {
+  const b = el("button", { type: "button", textContent: label, onclick: run });
+  b.style.cssText = "padding:10px 16px;border:0;border-radius:22px;font:inherit;background:" + (on ? "#f59e0b;color:#1c1712" : "#262626;color:#fff");
+  return b;
+};
+const clip = el("video", { loop: true, playsInline: true });
+clip.style.cssText = "width:100%;height:100%;object-fit:contain";
+clip.onclick = () => clip.paused ? clip.play() : clip.pause();
+const shown = box("position:absolute;left:8%;right:8%;top:45%;text-align:center;font-size:26px;font-weight:700;text-shadow:0 2px 6px #000;pointer-events:none");
+const stage = box("position:relative;flex:1;min-height:0");
+stage.append(clip, shown);
+const head = box("display:flex;justify-content:space-between;align-items:center;padding:12px");
+head.append(pill("Cancel", () => { closeEdit(); input.value = ""; step(false); }), el("b", { textContent: "Edit" }),
+  pill("Next", () => closeEdit(), true));
+const trimBox = el("div"), textBox = el("div"), filterBox = box("display:flex;gap:8px;overflow-x:auto");
+const times = el("p");
+const slider = () => { const s = el("input", { type: "range", min: 0, step: 0.1 }); s.style.cssText = "width:100%;accent-color:#f59e0b"; return s; };
+const startAt = slider(), endAt = slider();
+const label = () => { times.textContent = "Start " + cut.from.toFixed(1) + "s · End " + cut.to.toFixed(1) + "s"; };
+startAt.oninput = () => { cut.from = Math.min(+startAt.value, cut.to - 1); startAt.value = clip.currentTime = Math.max(cut.from, 0); label(); };
+endAt.oninput = () => { cut.to = Math.max(+endAt.value, cut.from + 1); endAt.value = clip.currentTime = cut.to; label(); };
+trimBox.append(times, startAt, endAt);
+const words = el("input", { placeholder: "Type your text", maxLength: 60 });
+words.style.cssText = "width:100%;box-sizing:border-box;padding:14px;border:1px solid #f59e0b;border-radius:14px;background:#000;color:#fff;font:inherit";
+words.oninput = () => { shown.textContent = words.value; };
+textBox.append(words);
+[["Normal", "", "none"], ["Warm", "e_sepia:50", "sepia(.5)"], ["B&W", "e_grayscale", "grayscale(1)"], ["Bright", "e_brightness:20", "brightness(1.2)"]]
+  .forEach(([name, code, css]) => filterBox.append(pill(name, () => { cut.effect = code; clip.style.filter = preview.style.filter = css; })));
+const panel = box("padding:12px;min-height:110px");
+panel.append(trimBox, textBox, filterBox);
+const open = chosen => [trimBox, textBox, filterBox].forEach(n => { n.style.display = n !== chosen ? "none" : n === filterBox ? "flex" : "block"; });
+const tabs = box("display:flex;justify-content:space-around;padding:8px 8px 20px");
+tabs.append(pill("✂ Trim", () => open(trimBox)), pill("Aa Text", () => open(textBox)), pill("Filters", () => open(filterBox)));
+editor.append(head, stage, panel, tabs);
+document.body.append(editor);
+function closeEdit() { clip.pause(); editor.style.display = "none"; }
+clip.onloadedmetadata = () => {
+  cut.length = Number.isFinite(clip.duration) ? clip.duration : 0;
+  cut.from = 0;
+  cut.to = cut.length;
+  startAt.max = endAt.max = cut.length;
+  startAt.value = 0;
+  endAt.value = cut.length;
+  startAt.disabled = endAt.disabled = cut.length < 2;
+  label();
+};
+clip.ontimeupdate = () => { if (cut.length && (clip.currentTime > cut.to || clip.currentTime < cut.from - 0.3)) clip.currentTime = cut.from; };
+input.addEventListener("change", () => {
+  if (!input.files[0]) return;
+  cut.effect = words.value = shown.textContent = "";
+  clip.style.filter = preview.style.filter = "none";
+  clip.src = preview.src;
+  open(trimBox);
+  editor.style.display = "flex";
+  clip.play().catch(() => {});
+});
+
+function reelEdit(url) {
+  if (input.files[0].size > 40 * 1048576) return url;
+  const steps = [];
+  if (cut.from > 0.05 || cut.to < cut.length - 0.05) steps.push("so_" + cut.from.toFixed(1) + ",eo_" + cut.to.toFixed(1));
+  if (cut.effect) steps.push(cut.effect);
+  const text = words.value.trim();
+  if (text) steps.push("c_limit,w_720", "l_text:Arial_44_bold:" + encodeURIComponent(text).replace(/%(2C|2F)/g, "%25$1") + ",co_white,b_black,c_fit,w_640", "fl_layer_apply,g_center");
+  return steps.length ? url.replace("/upload/", "/upload/" + steps.join("/") + "/") : url;
+}
