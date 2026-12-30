@@ -2283,3 +2283,53 @@ import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12
   set(false);
   wrap.append(toggle);
 }
+
+// Profile cover photo and amber ring
+{
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  #profilePage .profile-cover{position:relative;height:180px;background-size:cover;background-position:center}
+  #profilePage #profileAvatar{border:4px solid #f2a93b;box-shadow:0 0 0 4px #f2a93b44}
+  .hk-cover-btn{position:absolute;right:10px;top:10px;padding:8px 12px;border:0;border-radius:20px;background:#000a;color:#fff;font:inherit}</style>`);
+  const cover = document.querySelector("#profilePage .profile-cover");
+  const file = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", hidden: true });
+  const change = Object.assign(document.createElement("button"), { type: "button", className: "hk-cover-btn", textContent: "Change cover", hidden: true });
+  change.onclick = () => file.click();
+  cover.append(change, file);
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    change.disabled = true;
+    change.textContent = "Uploading...";
+    try {
+      const image = await createImageBitmap(file.files[0]);
+      const scale = Math.min(1, 1280 / image.width);
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.width * scale, height: image.height * scale });
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const data = new FormData();
+      const { cloudinary } = await import("./cloudinary-config.js");
+      data.append("file", await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.8)));
+      data.append("upload_preset", cloudinary.uploadPreset);
+      const result = await (await fetch("https://api.cloudinary.com/v1_1/" + cloudinary.cloudName + "/image/upload", { method: "POST", body: data })).json();
+      if (!result.secure_url) throw new Error("Upload failed");
+      const { updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      await updateDoc(doc(db, "users", auth.currentUser.uid), { coverURL: result.secure_url });
+    } catch (error) {
+      console.error(error);
+      alert("Could not change your cover.");
+    }
+    change.disabled = false;
+    change.textContent = "Change cover";
+    file.value = "";
+  };
+  let stop;
+  const base = startMemberProfile;
+  startMemberProfile = function (uid) {
+    base(uid);
+    stop?.();
+    cover.style.backgroundImage = "";
+    change.hidden = uid !== auth.currentUser?.uid;
+    stop = onSnapshot(doc(db, "users", uid), found => {
+      const url = found.data()?.coverURL || "";
+      cover.style.backgroundImage = /^https:\/\/[^"]+$/.test(url) ? 'url("' + url + '")' : "";
+    });
+  };
+}
