@@ -49,6 +49,14 @@ const top = el("div", { style: "display:flex;gap:12px" });
 top.append(preview, caption);
 const list = el("div");
 list.innerHTML = "<p><b>Audience</b></p>" + choices("reel");
+const useDefaultAudience = () => {
+  let saved = "public";
+  try { saved = localStorage.getItem("hkAudience") || saved; } catch {}
+  const radio = list.querySelector(`input[value="${saved}"]`);
+  if (radio) radio.checked = true;
+};
+useDefaultAudience();
+input.addEventListener("change", useDefaultAudience);
 const who = { get value() { return list.querySelector("input:checked").value; } };
 const share = el("button", { type: "button", textContent: "Share Reel", disabled: true, style: gold });
 const status = el("p");
