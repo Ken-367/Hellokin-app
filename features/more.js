@@ -137,3 +137,53 @@ document.addEventListener("click", event => {
   item.closest(".cp-menu").remove();
   run();
 }, true);
+
+// @name tagging in groups
+import { doc as docAt, getDoc as getOne } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const openGroupBase = openGroup;
+openGroup = function (id, name) {
+  openGroupBase(id, name);
+  const input = [...document.querySelectorAll('input[placeholder="Message"]')].at(-1);
+  const form = input.closest("form"), box = form.parentElement;
+  const picks = document.createElement("div");
+  picks.style.cssText = "max-height:35vh;overflow:auto";
+  form.before(picks);
+  let names = [];
+  const mark = () => box.querySelectorAll("div").forEach(row => {
+    if (row.childElementCount || !names.some(n => row.textContent.includes("@" + n))) return;
+    let parts = [row.textContent];
+    names.forEach(n => {
+      parts = parts.flatMap(p => typeof p !== "string" ? [p] : p.split("@" + n).flatMap((s, i) => {
+        if (!i) return [s];
+        const tag = document.createElement("b");
+        tag.textContent = "@" + n;
+        tag.style.color = "#53bdeb";
+        return [tag, s];
+      }));
+    });
+    row.replaceChildren(...parts);
+  });
+  getOne(docAt(db, "groups", id)).then(async group => {
+    const others = group.data().members.filter(m => m !== auth.currentUser.uid);
+    names = await Promise.all(others.map(m => nameOf(m)));
+    mark();
+    new MutationObserver(mark).observe(box, { childList: true, subtree: true });
+  }).catch(oops);
+  input.addEventListener("input", () => {
+    const found = input.value.match(/@([^@]*)$/);
+    const list = found ? names.filter(n => n.toLowerCase().startsWith(found[1].toLowerCase())) : [];
+    picks.replaceChildren(...list.map(n => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "@" + n;
+      b.style.cssText = "display:block;width:100%;padding:12px;border:0;text-align:left;background:#29231b;color:#f5efe3;font:inherit";
+      b.onclick = () => {
+        input.value = input.value.slice(0, found.index) + "@" + n + " ";
+        picks.replaceChildren();
+        input.focus();
+      };
+      return b;
+    }));
+  });
+  form.addEventListener("submit", () => picks.replaceChildren());
+};
