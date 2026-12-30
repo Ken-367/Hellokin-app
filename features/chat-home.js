@@ -137,3 +137,24 @@ html[data-theme="light"] #peoplePage#peoplePage :is(.people-tabs .active,.people
 html[data-theme="light"] :is(.topbar,.bottom-nav){background:#fff!important}
 html[data-theme="light"] :is(.topbar,.bottom-nav) :is(span,small,button){color:#29231b}
 </style>`);
+
+// Chats header arrow and light theme fixes
+{
+  const svg = document.querySelector('svg[class*="hk-arrow-big-left"]');
+  if (svg) {
+    back.innerHTML = svg.outerHTML;
+    back.classList.add("hk-back-button");
+    back.removeAttribute("style");
+  }
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  html[data-theme="light"] body .hk-back-button.hk-back-button{background:#fff!important;color:#29231b!important;border:2px solid #b86e00!important;opacity:1!important}
+  html[data-theme="light"] body .hk-back-button.hk-back-button svg{color:#29231b!important;opacity:1!important}
+  html[data-theme="light"]:has(#chatPage.active),
+  html[data-theme="light"] body:has(#chatPage.active),
+  html[data-theme="light"] body:has(#chatPage.active) main{background:#fff8ec!important}
+  html[data-theme="light"] #chatPage#chatPage.active,
+  html[data-theme="light"] #chatPage#chatPage #hkChatListView{background:#fff8ec!important;min-height:100dvh}
+  html[data-theme="light"] .wh-tabs{background:#fff!important;color:#29231b!important}
+  html[data-theme="light"] .wh-tabs .on{color:#8a5300!important}
+  </style>`);
+}
