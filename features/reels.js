@@ -92,7 +92,7 @@ share.onclick = async () => {
     const profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
     const made = await addDoc(collection(db, "reels"), {
       uid: user.uid, username: profile.username || "Hellokin Member", photoURL: profile.photoURL || "",
-      videoURL: dress(await upload(file)), caption: caption.value.trim(), audience: who.value, createdAt: Date.now()
+      videoURL: await upload(file), caption: caption.value.trim(), audience: who.value, createdAt: Date.now()
     });
     if (who.value === "public") {
       const r = (await getDoc(made)).data();
@@ -369,34 +369,3 @@ document.addEventListener("play", e => {
 document.addEventListener("play", e => {
   if (e.target.closest?.("#reelsPage") && !page.classList.contains("active")) e.target.pause();
 }, true);
-
-// Reel text and filters
-const filters = [["Normal", "", "none"], ["B&W", "e_grayscale", "grayscale(1)"],
-  ["Warm", "e_sepia:50", "sepia(.5)"], ["Bright", "e_brightness:20", "brightness(1.2)"]];
-let effect = "";
-const tools = el("div", { style: "margin:12px 0" });
-const words = el("input", { placeholder: "Text on your video", maxLength: 60 });
-words.style.cssText = "width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border:1px solid #f2a93b;border-radius:14px;background:transparent;color:inherit;font:inherit";
-filters.forEach(([name, code, css]) => {
-  const b = el("button", { type: "button", textContent: name });
-  b.style.cssText = "margin:0 6px 6px 0;padding:8px 14px;border:1px solid #f2a93b;border-radius:20px;background:none;color:inherit;font:inherit";
-  b.onclick = () => {
-    effect = code;
-    preview.style.filter = css;
-    tools.querySelectorAll("button").forEach(x => { x.style.background = x === b ? "#f2a93b" : "none"; });
-  };
-  tools.append(b);
-});
-tools.append(words);
-share.before(tools);
-input.addEventListener("change", () => { words.value = ""; tools.querySelector("button").click(); });
-
-function dress(url) {
-  const text = words.value.trim();
-  if ((!effect && !text) || input.files[0].size > 40 * 1048576) return url;
-  const steps = ["c_limit,w_720"];
-  if (effect) steps.push(effect);
-  if (text) steps.push("l_text:Arial_44_bold:" + encodeURIComponent(text).replace(/%(2C|2F)/g, "%25$1") + ",co_white,b_black,c_fit,w_640",
-    "fl_layer_apply,g_south,y_160");
-  return url.replace("/upload/", "/upload/" + steps.join("/") + "/");
-}
