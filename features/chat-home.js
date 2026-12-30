@@ -83,3 +83,23 @@ dots.ariaLabel = "Menu";
 dots.onclick = event => { event.stopPropagation(); menu.hidden = !menu.hidden; };
 top.append(menu);
 document.addEventListener("click", () => { menu.hidden = true; });
+
+// Same boxed back arrow as People
+{
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  #chatPage #hkChatListView .wh-top .hk-back-button.hk-back-button{display:inline-flex!important;align-items:center;justify-content:center;color:inherit!important}
+  </style>`);
+  const svg = document.querySelector('svg[class*="hk-arrow-big-left"]');
+  const box = b => {
+    b.classList.add("hk-back-button");
+    b.removeAttribute("style");
+  };
+  if (svg) {
+    [back, document.getElementById("hkChatBack")].forEach(box);
+    const paint = () => document.querySelectorAll("button").forEach(b => {
+      if (b.querySelector('svg[class*="hk-arrow-big-left"]') && !b.classList.contains("hk-back-button")) box(b);
+    });
+    paint();
+    new MutationObserver(paint).observe(document.body, { childList: true, subtree: true });
+  }
+}
