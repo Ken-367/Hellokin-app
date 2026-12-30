@@ -624,7 +624,7 @@
           <h2 id="commentHeading">Comments</h2>
           <p class="comment-subtitle">Join the conversation</p>
         </div>
-        <button type="button" class="icon-btn" id="commentClose" aria-label="Close comments">×</button>
+        <button type="button" class="icon-btn" id="commentClose" aria-label="Close comments"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/></svg></button>
       </header>
 
       <div id="commentList" class="comment-list" aria-live="polite"></div>
@@ -671,7 +671,7 @@
   <div id="postEditorDialog" class="dialog-backdrop" hidden>
     <section class="dialog post-editor-dialog" role="dialog"
       aria-modal="true" aria-labelledby="postEditorHeading">
-      <h2 id="postEditorHeading">Edit post</h2>
+      <header class="comment-dialog-heading"><button type="button" class="hk-back-button" id="postEditorBack" aria-label="Back"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/></svg></button><h2 id="postEditorHeading">Edit post</h2></header>
       <p>Make changes to your post.</p>
       <form id="postEditorForm">
         <textarea id="postEditorInput" maxlength="5000"

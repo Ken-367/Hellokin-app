@@ -589,6 +589,8 @@ function closePostEditor() {
   $("postEditorStatus").textContent = "";
 }
 
+$("postEditorBack").addEventListener("click", closePostEditor);
+
 $("feedPosts").addEventListener("pointerdown", event => {
   const element = event.target.closest(".feed-post");
 

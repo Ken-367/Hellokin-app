@@ -85,7 +85,7 @@ export function initStoryExperience({
           '</div>' +
 
           '<button id="hkStoryDelete" class="hk-story-icon-button" type="button" aria-label="Delete story" title="Delete story" hidden>⋮</button>' +
-          '<button id="hkStoryClose" class="hk-story-icon-button" type="button" aria-label="Close story" title="Close">×</button>' +
+          '<button id="hkStoryClose" class="hk-story-icon-button" type="button" aria-label="Close story" title="Close"><svg class="hk-arrow-big-left" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v4h6v4h-6v4L3 12l12-6Z"/></svg></button>' +
         '</header>' +
         '<div id="hkStoryMedia"></div>' +
         '<button id="hkStoryTapPrev" class="hk-story-tap-zone hk-story-tap-prev" type="button" aria-label="Previous story"></button>' +
