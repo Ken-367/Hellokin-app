@@ -2225,3 +2225,36 @@ import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12
     $("postActionButtons").append(button);
   };
 }
+
+// Report a profile
+{
+  let uid = "";
+  const back = document.getElementById("profileBackButton");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "⚑ Report this profile";
+  button.hidden = true;
+  button.style.cssText = "display:block;margin:8px 0 8px auto;padding:8px 14px;border:1px solid #f2a93b;border-radius:20px;background:none;color:inherit;font:inherit";
+  back.closest(".page").append(button);
+  document.addEventListener("click", event => {
+    const opened = event.target.closest("[data-open-profile]");
+    if (opened) uid = opened.dataset.openProfile;
+    else if (event.target.closest("[data-screen]")) uid = "";
+    else return;
+    button.hidden = !uid || uid === auth.currentUser?.uid;
+  }, true);
+  button.onclick = async () => {
+    const reason = prompt("What is wrong with this profile?")?.trim();
+    if (!reason) return;
+    try {
+      await addDoc(collection(db, "reports"), {
+        uid: auth.currentUser.uid, profileUid: uid,
+        reason: reason.slice(0, 500), createdAt: Date.now()
+      });
+      alert("Report sent. Thank you.");
+    } catch (error) {
+      console.error("Report failed:", error);
+      alert("Could not send the report.");
+    }
+  };
+}
